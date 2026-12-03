@@ -218,20 +218,29 @@ for (i in seq_len(nrow(series))) {
   w      <- d$weight[keep]
   members <- members[keep, , drop = FALSE]
 
+  # Two views: "all" shows every answer on its own; "combined" (only when the
+  # series file gives a collapse rule) shows the combined categories.
   lookup <- parse_collapse(s$collapse)
-  category <- if (is.null(lookup)) tidy_label(answer) else unname(lookup[key(answer)])
-  if (anyNA(category)) stop("collapse rule for ", s$series_id, " misses an answer")
-  cat_order <- unique(if (is.null(lookup)) tidy_label(names(opts)) else unname(lookup))
+  views <- list(all = list(category = tidy_label(answer), order = unique(tidy_label(names(opts)))))
+  if (!is.null(lookup)) {
+    views$combined <- list(category = unname(lookup[key(answer)]), order = unique(unname(lookup)))
+    if (anyNA(views$combined$category)) stop("collapse rule for ", s$series_id, " misses an answer")
+  }
 
   for (g in names(members)) {
     in_g <- members[[g]]
     n <- sum(in_g)
-    share <- if (n == 0) rep(NA_real_, length(cat_order)) else
-      vapply(cat_order, function(cc) sum(w[in_g & category == cc]) / sum(w[in_g]), numeric(1))
-    results[[length(results) + 1]] <- data.frame(
-      series_id = s$series_id, wave_code = s$wave_code, variable = s$variable,
-      sample_n = nrow(d), group = g, category = cat_order, category_order = seq_along(cat_order),
-      share = unname(share), n = n, shown = n >= min_n)
+    for (view in names(views)) {
+      category  <- views[[view]]$category
+      cat_order <- views[[view]]$order
+      share <- if (n == 0) rep(NA_real_, length(cat_order)) else
+        vapply(cat_order, function(cc) sum(w[in_g & category == cc]) / sum(w[in_g]), numeric(1))
+      results[[length(results) + 1]] <- data.frame(
+        series_id = s$series_id, wave_code = s$wave_code, variable = s$variable,
+        sample_n = nrow(d), view = view, group = g, category = cat_order,
+        category_order = seq_along(cat_order),
+        share = unname(share), n = n, shown = n >= min_n)
+    }
     # Every answer separately, for all voters and party, to check against published results.
     if (g == "All voters" || startsWith(g, "Party|")) {
       raw_share <- vapply(names(opts), function(o) sum(w[in_g & answer == o]) / sum(w[in_g]), numeric(1))
@@ -245,15 +254,18 @@ results <- bind_rows(results) |> left_join(polls, by = "wave_code")
 raw     <- bind_rows(raw)
 
 # Every series must use the same answer categories in every poll.
-cats <- results |> distinct(series_id, wave_code, category) |>
-  group_by(series_id, wave_code) |> summarise(k = paste(sort(key(category)), collapse = "|"), .groups = "drop") |>
-  group_by(series_id) |> summarise(same = n_distinct(k) == 1)
+cats <- results |> distinct(series_id, view, wave_code, category) |>
+  group_by(series_id, view, wave_code) |>
+  summarise(k = paste(sort(key(category)), collapse = "|"), .groups = "drop") |>
+  group_by(series_id, view) |> summarise(same = n_distinct(k) == 1, .groups = "drop")
 if (!all(cats$same)) stop("Answer categories differ across polls in: ",
-                          paste(cats$series_id[!cats$same], collapse = ", "))
+                          paste(unique(cats$series_id[!cats$same]), collapse = ", "))
 
 # ---- Check against the published Issue Summary results --------------------------
 pub_file <- file.path(library_dir, "04 Published Results", "Issue Summary Results",
-                      paste0("IssueSummary-", gsub(" ", "", issue), "-Distributions.csv"))
+                      paste0("IssueSummary-", gsub(" ", "",
+                             if (exists("published_summary")) published_summary else issue),
+                             "-Distributions.csv"))
 check <- NULL
 if (file.exists(pub_file)) {
   pub <- read.csv(pub_file, stringsAsFactors = FALSE, fileEncoding = "UTF-8-BOM",
@@ -279,7 +291,7 @@ if (file.exists(pub_file)) {
 
 # ---- Save the numbers --------------------------------------------------------
 results |>
-  transmute(series_id, wave_code, wave_name, field_label, variable,
+  transmute(series_id, wave_code, wave_name, field_label, variable, view,
             filter = ifelse(group == "All voters", "", sub("\\|.*$", "", group)),
             group = sub("^.*\\|", "", group), category,
             percent = round(100 * share), share = round(share, 6), n_asked = n, shown) |>
@@ -318,7 +330,7 @@ for (k in seq_along(unique(series$series_id))) {
     left_join(wording, by = c("wave_name", "first_id" = "variable")) |>
     mutate(moe_num = suppressWarnings(as.numeric(moe)))
   r <- results[results$series_id == id, ]
-  all_n <- r[r$group == "All voters" & r$category_order == 1, ]
+  all_n <- r[r$group == "All voters" & r$category_order == 1 & r$view == "all", ]
   rows$n_all    <- all_n$n[match(rows$wave_code, all_n$wave_code)]
   rows$sample_n <- all_n$sample_n[match(rows$wave_code, all_n$wave_code)]
   rows$partial  <- !rows$pooled & rows$n_all < 0.75 * rows$sample_n
@@ -334,7 +346,9 @@ for (k in seq_along(unique(series$series_id))) {
     issue = issue, series_id = id, question_order = k, title = rows$title[1],
     # Wording is shown once, as asked in the latest poll.
     wording = rows$wording[nrow(rows)],
-    categories = paste(unique(r$category[order(r$category_order)]), collapse = "|"),
+    categories = paste(unique(r$category[r$view == "all"][order(r$category_order[r$view == "all"])]), collapse = "|"),
+    categories_combined = paste(unique(r$category[r$view == "combined"][order(r$category_order[r$view == "combined"])]),
+                                collapse = "|"),
     collapse_note = note_or_blank(collapse_note(rows$collapse[1])),
     pooled_note = if (any(rows$pooled)) paste0(
       paste(rows$wave_name[rows$pooled], collapse = " and "),
@@ -358,7 +372,7 @@ issue_questions <- bind_rows(issue_questions)
 issue_polls     <- bind_rows(issue_polls)
 
 issue_results <- results |>
-  transmute(issue = issue, series_id, wave_code,
+  transmute(issue = issue, series_id, wave_code, view,
             filter = ifelse(group == "All voters", "", sub("\\|.*$", "", group)),
             group  = sub("^.*\\|", "", group),
             category, category_order,

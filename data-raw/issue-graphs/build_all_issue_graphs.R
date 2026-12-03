@@ -10,14 +10,21 @@
 #
 # Run from the repo root:  Rscript data-raw/issue-graphs/build_all_issue_graphs.R
 # Then regenerate the app's manifest and push (see CLAUDE.md).
-# To add an issue: write its "series - <Issue>.csv" and add its name below.
+# To add an issue: write its "series - <Issue>.csv" and add it below, with the
+# heading it goes under in the dashboard's Issue menu.
 
-issues <- c("Abortion", "Issue Ratings")
+issues <- c("Issue Ratings"    = "Issue ratings",
+            "Abortion"         = "Policy ratings",
+            "Guns"             = "Policy ratings",
+            "Transgender care" = "Policy ratings")
+# Issues whose published Issue Summary has another name (for the check).
+published_names <- c("Transgender care" = "LGBTQ")
 
 questions <- list(); poll_rows <- list(); result_rows <- list()
-for (issue_name in issues) {
+for (issue_name in names(issues)) {
+  published_summary <- if (issue_name %in% names(published_names)) published_names[[issue_name]] else issue_name
   source(file.path("data-raw", "issue-graphs", "build_issue_graphs.R"))
-  questions[[issue_name]]   <- issue_questions
+  questions[[issue_name]]   <- cbind(issue_group = issues[[issue_name]], issue_questions)
   poll_rows[[issue_name]]   <- issue_polls
   result_rows[[issue_name]] <- issue_results
 }

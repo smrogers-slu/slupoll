@@ -1,0 +1,20 @@
+series_id,title,wave_code,variable,collapse,why_grouped
+bg_check_all,Criminal background checks for all gun buyers,STLU0007,POLS028,,"Issue Summary Manifest: same row label in the same section of the Guns and Public Safety summary (PSF-S1T1 and PSF-S1T2); same answer options"
+bg_check_all,Criminal background checks for all gun buyers,STLU0012,POLS040,,"Issue Summary Manifest: same row label in the same section of the Guns and Public Safety summary (PSF-S1T1 and PSF-S1T2); same answer options"
+mental_bg_check,Mental health background checks for all gun buyers,STLU0007,POLS029,,Asked in one poll only
+age_21,Requiring people to be 21 before buying a gun,STLU0007,POLS030,,Asked in one poll only
+wait_72,72-hour waiting period for handgun purchases,STLU0007,POLS031,,Asked in one poll only
+red_flag,Red flag laws,STLU0007,POLS032,,Asked in one poll only
+local_regs,Letting counties and cities pass their own gun regulations,STLU0012,POLS041,,Asked in one poll only
+carry_transit_worship,Concealed carry on public transit and in places of worship,STLU0012,POLS042,,Asked in one poll only
+minors_carry,Banning minors from carrying guns on public property without an adult,STLU0012,POLS043,,Asked in one poll only
+bg_check_2022,Missouri should require a background check for all firearm sales (agree or disagree),STLU0006,POLS024,,"Not linked to June 2020 POLS022a_5: same statement, but different answer options (agree or disagree versus check all that apply)"
+bg_check_2020,Missouri should require a background check for all firearm sales (check all that apply),STLU0001,POLS022a_5,,"Not linked to August 2022 POLS024: different answer options"
+sapa_2021,2021 state law invalidating federal gun control laws,STLU0003,POLS027,Support=I strongly support this Missouri state law+I support this Missouri state law|Oppose=I oppose this Missouri state law+I strongly oppose this Missouri state law|Not sure=Not sure,Asked in one poll only; four-point scale collapsed to top two and bottom two (05 Analysis Conventions section 4)
+ban_all,Banning the sale of all guns,STLU0007,POLS033,,Asked in one poll only
+ban_handguns,Banning the sale of all handguns,STLU0007,POLS034,,Asked in one poll only
+ban_rifles,Banning the sale of all hunting rifles,STLU0007,POLS035,,Asked in one poll only
+ban_magazines,Banning the sale of magazine clips for semi-automatic weapons,STLU0007,POLS036,,Asked in one poll only
+ban_semiauto,Banning the sale of semi-automatic weapons,STLU0007,POLS037,,Asked in one poll only
+teachers_carry_2023,Allowing teachers and administrators to carry guns in schools,STLU0007,EDU016,,"Not linked to February 2025 EDU035: different wording and a separate table in the summary"
+teachers_carry_2025,Allowing teachers with a concealed carry permit to carry in school,STLU0013,EDU035,,"Not linked to February 2023 EDU016: different wording and a separate table in the summary"

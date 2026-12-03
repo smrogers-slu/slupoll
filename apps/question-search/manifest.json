@@ -2049,19 +2049,19 @@
   },
   "files": {
     "app.R": {
-      "checksum": "778b5425df55cc6d0736cf079820da21"
+      "checksum": "72a898c83ace00163ce70e8b1053c045"
     },
     "data/issue_trend_groups.csv": {
       "checksum": "b222f15c05cbb9da6572fbd794af3369"
     },
     "data/issue_trend_polls.csv": {
-      "checksum": "2498da8b4261f15e37032d1d4a994e2f"
+      "checksum": "bd27cacfd0c032e0e5eab0328eba3e8c"
     },
     "data/issue_trend_questions.csv": {
-      "checksum": "904faf6916d43d6185876d407d4f721a"
+      "checksum": "da1412a407d65612b218609b937c928c"
     },
     "data/issue_trend_results.csv": {
-      "checksum": "b2d08b75a667142b80e034e1a39dde9a"
+      "checksum": "f7c052b69f8dcbe6ad0d0cb6c05ddede"
     },
     "data/poll_dates.csv": {
       "checksum": "0b1f118d6007082ffc47e53295eb449b"
@@ -2079,7 +2079,7 @@
       "checksum": "bc70543cb36e9854384fff6cefb8b27f"
     },
     "R/issue_trends.R": {
-      "checksum": "f7dc282d5aad5cd65e1abfffa361e473"
+      "checksum": "e052cc95d8ffe052780aa49a89112443"
     }
   },
   "users": null

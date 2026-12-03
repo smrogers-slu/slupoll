@@ -203,6 +203,7 @@ app_css <- "
   .trend-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .95rem; margin-bottom: 2px; }
   .trend-legend span { display: inline-flex; align-items: center; gap: 6px; }
   .trend-legend i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+  .trend-legend i.box { width: 12px; height: 12px; }
   .trend-note { color: #555; font-size: .92rem; margin: 6px 0 0; }
   .trend-details { margin-top: 10px; }
   .trend-copy { padding: 0; font-size: .92rem; text-decoration: none; }
