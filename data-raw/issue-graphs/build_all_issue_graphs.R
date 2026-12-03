@@ -1,4 +1,4 @@
-# Build the data for the dashboard's Issue Trends tab, for every issue.
+# Build the data for the dashboard's trend tabs (Issue Ratings, Policy Trends).
 #
 # Runs build_issue_graphs.R once per issue, then saves four small tables in
 # apps/question-search/data, which the dashboard app reads:
@@ -11,12 +11,13 @@
 # Run from the repo root:  Rscript data-raw/issue-graphs/build_all_issue_graphs.R
 # Then regenerate the app's manifest and push (see CLAUDE.md).
 # To add an issue: write its "series - <Issue>.csv" and add it below, with the
-# heading it goes under in the dashboard's Issue menu.
+# dashboard tab it goes in ("Issue Ratings" or "Policy Trends"; a new name
+# here makes a new tab).
 
-issues <- c("Issue Ratings"    = "Issue ratings",
-            "Abortion"         = "Policy ratings",
-            "Guns"             = "Policy ratings",
-            "Transgender care" = "Policy ratings")
+issues <- c("Issue Ratings"    = "Issue Ratings",
+            "Abortion"         = "Policy Trends",
+            "Guns"             = "Policy Trends",
+            "Transgender care" = "Policy Trends")
 # Issues whose published Issue Summary has another name (for the check).
 published_names <- c("Transgender care" = "LGBTQ")
 

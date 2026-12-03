@@ -1,17 +1,21 @@
-# Build the list of questions that have a published graph.
+# Build the list of questions that have a published graph, and the address of
+# each poll's crosstabs on the poll website.
 #
 # What this does:
 #   The poll's graph pipeline keeps one "Graph Information" file per wave
 #   listing every question a graph was drawn for. This script reads those
 #   files (06 Crosswalk Sources/Graph Information) and saves a small table:
-#   wave, question ID, the graph's title, and the address of that wave's
-#   results page on the poll website, where the published graphs are shown.
+#   wave, question ID and the graph's title (published_graphs.csv).
+#   It also saves each wave's crosstabs PDF address (crosstab_links.csv),
+#   which the app links to from every question in that wave.
 #
 # What it cannot do:
 #   The library does not record the web address of each individual graph, so
-#   the app links to the wave's results page, not to the exact graph.
+#   the app links to the wave's crosstabs, not to the exact graph. Not every
+#   question is in the crosstabs.
 #
-# When to run it: when a Graph Information file is added or changed.
+# When to run it: when a Graph Information file is added or changed, or a new
+# wave's crosstabs are posted.
 #   From the repo root:  source("data-raw/build_published_graphs.R")
 
 library(dplyr)
@@ -31,12 +35,39 @@ catalog <- read.csv("apps/question-search/data/question_catalog.csv",
 waves <- distinct(catalog, wave_code, wave_name)
 out_path <- "apps/question-search/data/published_graphs.csv"
 
-# Results pages, as linked from the poll website's home page (checked
-# November 14, 2026). They all follow the same pattern.
-results_url <- function(wave_name) {
-  paste0("https://www.slu.edu/research/research-institute/big-ideas/slu-poll/",
-         "previous-poll-results/", gsub(" ", "-", tolower(wave_name)), "-results.php")
-}
+# Crosstabs PDFs on the poll website, one per wave. Sources (checked
+# December 3, 2026, every address answers with a PDF):
+#   - June 2020 to February 2023, August 2023, August 2024, February 2025: the
+#     addresses cited in the library's Issue Summary Results files.
+#   - February 2024: linked from that poll's results page on the website.
+#   - February 2026: the reweighted "v2" file, the same one as in the library's
+#     04 Published Results/Crosstabs, linked from that poll's results page.
+#   - August 2026: linked from the poll website (same file name as the copy in
+#     04 Published Results/Crosstabs).
+site <- "https://www.slu.edu/research/research-institute/big-ideas/slu-poll/"
+crosstabs <- data.frame(
+  wave_name = c("June 2020", "October 2020", "July 2021", "August 2022",
+                "February 2023", "August 2023", "February 2024", "August 2024",
+                "February 2025", "February 2026", "August 2026"),
+  crosstab_url = paste0(site, c(
+    "data-archive/june-2020-poll/crosstabs/slu-poll-june2020-full-crosstabs.pdf",
+    "data-archive/october-2020-poll/-pdf/slu-poll-october-2020-crosstabs.pdf",
+    "data-archive/july-2021-poll/-pdf/slu-poll-july2021-crosstabresults.pdf",
+    "data-archive/august-2022-poll/-pdf/slu-poll-august-2022-crosstabs.pdf",
+    "data-archive/february-2023-poll/-pdf/slu-poll-february2023-results-crosstabs.pdf",
+    "data-archive/august-2023-poll/-pdf/slu-poll-august-2023-results-crosstabs.pdf",
+    "data-archive/february-2024-poll/-pdf/slu-poll-february-2024-crosstab-results.pdf",
+    "-pdf/slu-poll-august-2024-crosstab-results.pdf",
+    "-pdf/slu-poll-february-2025-crosstab-results.pdf",
+    "-pdf/slu-poll-february-2026-crosstab-results-v2.pdf",
+    "-pdf/slu-poll-august-2026-crosstab-results.pdf"))
+) |>
+  inner_join(waves, by = "wave_name") |>
+  select(wave_code, crosstab_url)
+stopifnot(nrow(crosstabs) == nrow(waves))
+write.csv(crosstabs, "apps/question-search/data/crosstab_links.csv",
+          row.names = FALSE, fileEncoding = "UTF-8")
+message("Wrote crosstab addresses for ", nrow(crosstabs), " polls")
 
 files <- list.files(gi_dir, pattern = "\\.csv$", full.names = TRUE)
 graphs <- bind_rows(lapply(files, function(f) {
@@ -54,8 +85,7 @@ graphs <- bind_rows(lapply(files, function(f) {
 })) |>
   filter(variable != "") |>
   inner_join(waves, by = "wave_name") |>
-  mutate(results_url = results_url(wave_name)) |>
-  select(wave_code, variable, graph_title, results_url)
+  select(wave_code, variable, graph_title)
 
 in_catalog <- paste(graphs$wave_code, graphs$variable) %in%
   paste(catalog$wave_code, catalog$variable)

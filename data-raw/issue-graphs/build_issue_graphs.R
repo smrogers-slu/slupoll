@@ -118,7 +118,7 @@ breakdowns <- list(
   "Race"           = c("White", "Black", "All non-white"),
   "Income"         = c("Under $50k", "$50k - $100k", "$100k or more"),
   "Education"      = c("HS or less", "Some college", "4-year college", "Post-grad"),
-  "Community type" = c("Rural", "Urban", "Suburban"),
+  "Community type" = c("Urban", "Suburban", "Rural"),   # order: Aditi, December 3, 2026
   "Region"         = c("Kansas City Metro Area", "St. Louis Metro Area", "Northeast Missouri",
                        "Northwest Missouri", "Southeast Missouri", "Southwest Missouri"),
   "Ideology"       = c("Liberal", "Moderate", "Conservative")

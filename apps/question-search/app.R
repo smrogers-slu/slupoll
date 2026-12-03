@@ -1,12 +1,13 @@
 # Poll Dashboard
 #
-# Two tabs, modeled on the CES apps (CES Files folder), styled with the SLU
+# Three tabs, modeled on the CES apps (CES Files folder), styled with the SLU
 # design system (08 Style), and built to work on phones:
 #   Question Search  a searchable table of every question asked in the poll,
 #                    June 2020 to August 2026 (this file)
-#   Issue Trends     one graph per question over time, by issue, with a
-#                    demographic filter (R/issue_trends.R, which Shiny loads
-#                    automatically)
+#   Issue Ratings    one graph per question over time, with a demographic
+#   Policy Trends    filter; Policy Trends has an Issue menu (Abortion, Guns,
+#                    Transgender care). Both come from R/issue_trends.R, which
+#                    Shiny loads automatically.
 #
 # The folder is still called question-search so the published link keeps working.
 #
@@ -21,8 +22,9 @@
 #   question_results_notes.csv  why some questions have no result
 #                               (both from build_question_results.R)
 #   published_graphs.csv        questions that have a published graph
-#                               (build_published_graphs.R)
-#   issue_trend_*.csv, poll_dates.csv   the Issue Trends tab
+#   crosstab_links.csv          each poll's crosstabs PDF on the poll website
+#                               (both from build_published_graphs.R)
+#   issue_trend_*.csv, poll_dates.csv   the Issue Ratings and Policy Trends tabs
 #                               (issue-graphs/build_all_issue_graphs.R)
 #
 # Run locally from the repo root:  shiny::runApp("apps/question-search")
@@ -62,6 +64,8 @@ result_notes <- read.csv("data/question_results_notes.csv", stringsAsFactors = F
                          encoding = "UTF-8")
 published <- read.csv("data/published_graphs.csv", stringsAsFactors = FALSE,
                       encoding = "UTF-8")
+crosstab_links <- read.csv("data/crosstab_links.csv", stringsAsFactors = FALSE,
+                           encoding = "UTF-8")
 
 # Big numbers (dollar amounts) get commas; small ones (0 to 100 sliders) one decimal.
 show_number <- function(x) {
@@ -69,7 +73,7 @@ show_number <- function(x) {
          format(round(x, 1), nsmall = 1, trim = TRUE))
 }
 asked_note <- function(n) {
-  sprintf('<div class="res-note">Weighted results for everyone who was asked this question (%s respondents).</div>',
+  sprintf('<div class="res-note">Weighted results (%s respondents).</div>',
           format(n, big.mark = ","))
 }
 
@@ -89,27 +93,36 @@ option_charts <- results |>
 number_charts <- results |>
   filter(kind == "numeric") |>
   transmute(wave_code, variable,
-            chart = paste0(sprintf('<div class="res-num">Average: <strong>%s</strong> <span>Median: <strong>%s</strong></span></div>',
+            chart = paste0(sprintf('<div class="res-num">Mean: <strong>%s</strong> <span>Median: <strong>%s</strong></span></div>',
                                    show_number(mean), show_number(median)),
                            asked_note(n)))
 
 charts <- bind_rows(option_charts, number_charts)
 
+# A small document icon for the crosstabs link (drawn inline, no icon package).
+pdf_icon <- paste0(
+  '<svg aria-hidden="true" width="13" height="15" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.4">',
+  '<path d="M1.5 1h6.5l3.5 3.5v9.5h-10z"/><path d="M8 1v3.5h3.5"/></svg>')
+
 catalog <- catalog |>
   left_join(charts, by = c("wave_code", "variable")) |>
   left_join(result_notes |> select(wave_code, variable, why), by = c("wave_code", "variable")) |>
   left_join(published, by = c("wave_code", "variable")) |>
+  left_join(crosstab_links, by = "wave_code") |>
   mutate(
     chart = coalesce(chart, sprintf('<span class="res-none">No chart, because %s.</span>',
                                     coalesce(why, "no result is available"))),
-    # The library does not record each graph's own web address, so this links
-    # to the poll's results page for that wave, where the published graphs are.
-    graph_link = ifelse(
-      is.na(results_url),
+    # Every question links to its poll's crosstabs PDF, as a small icon in its
+    # own column. The library does not record each graph's own web address,
+    # and not every question is in the crosstabs, so the link is to the whole
+    # poll's crosstabs.
+    crosstab_link = sprintf(
+      '<a class="xtab" href="%s" target="_blank" rel="noopener" title="%s crosstabs (PDF on the poll website)" aria-label="%s crosstabs, PDF on the poll website">%s<span>PDF</span></a>',
+      htmlEscape(crosstab_url, attribute = TRUE), htmlEscape(wave_name, attribute = TRUE),
+      htmlEscape(wave_name, attribute = TRUE), pdf_icon),
+    graph_link = ifelse(is.na(graph_title),
       '<span class="res-none">No published graph is listed for this question.</span>',
-      sprintf('&ldquo;%s&rdquo; is on the <a href="%s" target="_blank" rel="noopener">%s results page</a> (opens the poll website).',
-              htmlEscape(graph_title), htmlEscape(results_url, attribute = TRUE),
-              htmlEscape(wave_name)))
+      sprintf('&ldquo;%s&rdquo;', htmlEscape(graph_title)))
   )
 
 # Choices for the "Poll" filter, newest first. Each poll is one wave. The value
@@ -179,6 +192,11 @@ app_css <- "
   .res-bar { background: #003DA5; border-radius: 3px; height: 14px; display: block; min-width: 1px; }
   .res-pct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .res-num span { margin-left: 1.25rem; }
+  table.dataTable td.xtab-cell { white-space: nowrap; }
+  a.xtab { display: inline-flex; align-items: center; gap: 3px; font-size: .85rem; font-weight: 600;
+           text-decoration: none; color: #003DA5; border: 1px solid #c9d6ec; border-radius: 4px;
+           padding: 1px 6px; line-height: 1.4; }
+  a.xtab:hover, a.xtab:focus { background: #003DA5; color: #fff; border-color: #003DA5; }
   .res-note, .res-none { color: #666; font-size: .9rem; }
   .res-note { margin-top: 4px; white-space: normal; }
   @media (max-width: 575.98px) {
@@ -206,10 +224,31 @@ app_css <- "
   .trend-legend i.box { width: 12px; height: 12px; }
   .trend-note { color: #555; font-size: .92rem; margin: 6px 0 0; }
   .trend-details { margin-top: 10px; }
-  .trend-copy { padding: 0; font-size: .92rem; text-decoration: none; }
+  .trend-graph .card-body { position: relative; }
+  .trend-title { padding-right: 40px; }
+  .trend-copy { position: absolute; top: 10px; right: 10px; padding: 4px 6px; color: #003DA5;
+                border: 1px solid transparent; border-radius: 6px; line-height: 0; }
+  .trend-copy:hover, .trend-copy:focus-visible { background: #eef3fa; border-color: #c9d6ec; color: #00244D; }
+  .trend-copied { display: none; position: absolute; right: 100%; top: 50%; transform: translateY(-50%);
+                  margin-right: 4px; font-size: .85rem; line-height: 1.2; color: #00244D;
+                  background: #fff; padding: 1px 4px; white-space: nowrap; }
+  .trend-copy.copied .trend-copied { display: inline; }
   .trend-details summary { cursor: pointer; color: #003DA5; }
   .trend-h3 { font-size: 1rem; color: #00244D; margin: 12px 0 4px; }
   .trend-moe { padding-left: 18px; margin: 4px 0; }
+  .trend-wording { background: #f3f5f8; border-left: 3px solid #003DA5; border-radius: 4px;
+                   padding: 8px 12px; margin: 4px 0 10px; font-size: .95rem; }
+  .trend-wording p { margin: 0 0 4px; }
+  .trend-wording p:last-child { margin-bottom: 0; }
+  .trend-wording ul { margin: 0 0 4px; padding-left: 18px; }
+  .trend-wording b { color: #00244D; }
+  .trend-table-wrap { overflow-x: auto; }
+  .trend-table { border-collapse: collapse; font-size: .95rem; margin: 4px 0 6px; }
+  .trend-table th, .trend-table td { padding: 3px 10px 3px 0; border-bottom: 1px solid #e6e6e6;
+                                     white-space: nowrap; text-align: left; }
+  .trend-table thead th { color: #00244D; font-weight: 600; border-bottom: 2px solid #C8C9C7; }
+  .trend-table tbody th { font-weight: 600; }
+  .trend-table .num { text-align: right; font-variant-numeric: tabular-nums; padding-left: 10px; }
   .trend-moe .qid { color: #555; font-size: .85rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   @media (max-width: 575.98px) {
     .app-header h1 { font-size: 1.1rem; }
@@ -235,7 +274,9 @@ ui <- page_fluid(
   ),
 
   div(class = "container-lg",
-   navset_underline(id = "tab",
+   # Question Search, then one tab per group of issues (Issue Ratings, then
+   # Policy Trends: Abortion, Guns, Transgender care).
+   do.call(navset_underline, c(list(id = "tab",
     nav_panel("Question Search",
     p(class = "intro",
       sprintf("Search the wording of every question asked in the poll, %s to %s.",
@@ -243,8 +284,9 @@ ui <- page_fluid(
     p(class = "intro",
       "Type one or more words. A question is shown if it contains all of them, in its wording,",
       "its short description or its question ID. Tap the arrow beside a poll to see",
-      "a chart of the results, the answer options, the margin of error and",
-      "where to find the published graph."),
+      "a chart of the results, the answer options and the margin of error.",
+      "The PDF link opens that poll's crosstabs on the poll website; not every",
+      "question is in them."),
 
     card(
       card_body(
@@ -268,9 +310,10 @@ ui <- page_fluid(
       "Question IDs are assigned fresh in each poll, so the same ID in two polls",
       "is not necessarily the same question."
     )
-    ),
-    nav_panel("Issue Trends", issue_trends_ui("trends"))
-   )
+    )),
+    lapply(seq_along(trend_tabs), function(i)
+      nav_panel(trend_tabs[i], issue_trends_ui(paste0("trends", i), trend_tabs[i])))
+   ))
   )
 )
 
@@ -278,12 +321,15 @@ ui <- page_fluid(
 
 server <- function(input, output, session) {
 
-  # A link to an Issue Trends view (it has "#issue=" in it) opens that tab.
+  # A link to a trend graph (it has "#issue=" in it) opens that issue's tab.
   observeEvent(session$clientData$url_hash, {
-    if (grepl("issue=", session$clientData$url_hash %||% "", fixed = TRUE))
-      nav_select("tab", "Issue Trends")
+    link_tab <- trend_tab_for_link(session$clientData$url_hash)
+    if (!is.null(link_tab)) nav_select("tab", link_tab)
   }, once = TRUE)
-  issue_trends_server("trends", active = reactive(identical(input$tab, "Issue Trends")))
+  lapply(seq_along(trend_tabs), function(i) {
+    issue_trends_server(paste0("trends", i), trend_tabs[i],
+                        active = reactive(identical(input$tab, trend_tabs[i])))
+  })
   # On the Question Search tab the address bar goes back to the plain link.
   observeEvent(input$tab, {
     if (identical(input$tab, "Question Search")) updateQueryString("#", mode = "replace")
@@ -327,6 +373,9 @@ server <- function(input, output, session) {
         `Question ID` = htmlEscape(variable),
         `Question` = htmlEscape(wording),
         `Short description` = htmlEscape(description),
+        `Crosstabs` = crosstab_link,
+        # Repeated in the drop-down so the whole wording sits with its results.
+        `Full question` = htmlEscape(wording),
         `Results` = chart,
         `Answer options` = htmlEscape(coalesce(answer_options, "")),
         `Margin of error` = ifelse(is.na(moe), "Not listed",
@@ -348,15 +397,17 @@ server <- function(input, output, session) {
         responsive = list(details = list(type = "column", target = 0)),
         columnDefs = list(
           # Column numbers start at 0: Poll, Question ID, Question,
-          # Short description, Results, Answer options, Margin of error,
-          # Published graph. The last four only show in the drop-down.
+          # Short description, Crosstabs, then the drop-down only: Full
+          # question, Results, Answer options, Margin of error, Published graph.
           list(className = "dtr-control", orderable = FALSE, targets = 0),
           list(className = "qid", targets = 1),
-          # On a narrow screen keep Poll and Question first, then Question ID.
+          list(className = "xtab-cell", targets = 4),
+          # On a narrow screen keep Poll and Question first, then Question ID
+          # and Crosstabs.
           list(responsivePriority = 1, targets = c(0, 2)),
-          list(responsivePriority = 2, targets = 1),
+          list(responsivePriority = 2, targets = c(1, 4)),
           list(className = "desktop", targets = 3),
-          list(className = "none", targets = c(4, 5, 6, 7))
+          list(className = "none", targets = c(5, 6, 7, 8, 9))
         ),
         language = list(
           info = "_START_ to _END_ of _TOTAL_",

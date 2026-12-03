@@ -1,9 +1,10 @@
-# Issue Trends tab: one graph per question over time, by issue, with a
-# one-at-a-time demographic filter.
+# Trend tabs (Issue Ratings, Policy Trends): one graph per question over time,
+# by issue, with a one-at-a-time demographic filter.
 #
 # Shiny loads every file in this R/ folder automatically before app.R runs.
-# app.R puts issue_trends_ui("trends") in a tab and calls
-# issue_trends_server("trends").
+# Each issue belongs to one tab (its issue_group, set in
+# data-raw/issue-graphs/build_all_issue_graphs.R). app.R makes one tab per
+# group with issue_trends_ui(id, tab) and issue_trends_server(id, tab).
 #
 # Data (in data/, built by data-raw/issue-graphs/build_all_issue_graphs.R):
 #   issue_trend_questions.csv  one row per graph: issue, title, wording, notes
@@ -32,12 +33,28 @@ poll_dates      <- read.csv("data/poll_dates.csv", stringsAsFactors = FALSE,
   mutate(field_mid = as.Date(field_mid))
 
 trend_results$filter[is.na(trend_results$filter)] <- ""
+
+# Each poll's own wording, from the question catalog (Master Codebook). A
+# June 2020 point that combines two halves ("POLS013a and POLS013b") uses
+# the first half's wording; the halves were asked the same question.
+trend_catalog <- read.csv("data/question_catalog.csv", stringsAsFactors = FALSE,
+                          na.strings = "", encoding = "UTF-8")
+trend_polls$wording <- trend_catalog$wording[match(
+  paste(trend_polls$wave_code, sub(" .*", "", trend_polls$question_id)),
+  paste(trend_catalog$wave_code, trend_catalog$variable))]
+trend_polls$wording[is.na(trend_polls$wording)] <-
+  trend_questions$wording[match(paste(trend_polls$issue, trend_polls$series_id)[is.na(trend_polls$wording)],
+                                paste(trend_questions$issue, trend_questions$series_id))]
 trend_questions$categories_combined[is.na(trend_questions$categories_combined)] <- ""
 trend_issues  <- unique(trend_questions$issue)
-# The Issue menu, with a heading per group of issues (Issue ratings, Policy ratings).
-trend_issue_menu <- lapply(split(trend_questions$issue, factor(trend_questions$issue_group,
-                                 levels = unique(trend_questions$issue_group))),
-                           function(x) as.list(unique(x)))
+# The trend tabs, in order, and the issues in each.
+trend_tabs <- unique(trend_questions$issue_group)
+issues_in_tab <- function(tab) unique(trend_questions$issue[trend_questions$issue_group == tab])
+# The tab a link belongs to (NULL when the link has no known issue in it).
+trend_tab_for_link <- function(hash) {
+  link <- read_trend_link(hash, trend_issues)
+  if (is.null(link)) NULL else trend_questions$issue_group[match(link$issue, trend_questions$issue)]
+}
 trend_filters <- unique(trend_groups$filter)
 min_n_shown   <- 31
 
@@ -51,23 +68,23 @@ color_for <- function(cats) {
   out[others] <- answer_colors[(seq_len(sum(others)) - 1) %% length(answer_colors) + 1]
   setNames(out, cats)
 }
-# Every answer, stacked: blues for the positive answers, bronze for the
-# negative ones, light gray for "Not sure" (design system; no red or orange).
-stack_colors <- function(cats) {
+# Every answer of a five-answer question (for example Excellent, Good, Fair,
+# Poor): blues for the positive answers, bronze for the negative ones, gray
+# for "Not sure" (design system; no red or orange).
+ordered_colors <- function(cats) {
   others <- tolower(cats) != "not sure"
   pal <- switch(as.character(sum(others)),
     "2" = c("#00244D", "#795D3E"),
     "3" = c("#00244D", "#8FB3DD", "#795D3E"),
     "4" = c("#00244D", "#4F86C6", "#B39977", "#795D3E"),
     answer_colors)
-  out <- rep("#C8C9C7", length(cats))
+  out <- rep(not_sure_gray, length(cats))
   out[others] <- pal[(seq_len(sum(others)) - 1) %% length(pal) + 1]
   setNames(out, cats)
 }
-# Text on a dark bar is white, on a light one dark.
-text_on <- function(cols) ifelse(cols %in% c("#00244D", "#4F86C6", "#795D3E", "#003DA5"), "#ffffff", "#1a1a1a")
-# With fewer polls than this, the answers are shown as grouped bars, not lines.
-min_polls_for_lines <- 3
+# A question asked in this many polls or more is a line graph; asked in
+# fewer (3 or less), it is grouped bars (Aditi, December 3, 2026).
+min_polls_for_lines <- 4
 
 # With more than this many polls, only the first and latest dots get a label.
 max_all_labels <- 4
@@ -82,29 +99,97 @@ questions_for <- function(issue) {
 issue_slug <- function(x) gsub("[^a-z0-9]+", "-", tolower(x))
 
 # Links to a view look like
-#   .../#issue=issue-ratings&q=race_relations&by=Race&g=Black&view=stacked
+#   .../#issue=issue-ratings&q=race_relations&by=Race&g=Black&view=all
 # This reads one into a list (NULL when the link has no issue in it).
-read_trend_link <- function(hash) {
+read_trend_link <- function(hash, issues) {
   if (is.null(hash) || !nzchar(hash)) return(NULL)
   parts <- parseQueryString(sub("^#", "", hash))
-  issue <- trend_issues[issue_slug(trend_issues) == (parts$issue %||% "")]
+  issue <- issues[issue_slug(issues) == (parts$issue %||% "")]
   if (length(issue) != 1) return(NULL)
   list(issue = issue, q = parts$q %||% "", by = parts$by %||% "", g = parts$g %||% "",
-       view = parts$view %||% "summary")
+       # Links from before December 3, 2026 say "stacked" for every answer.
+       view = sub("^stacked$", "all", parts$view %||% "summary"))
 }
 trend_link <- function(issue, q, by, g, view = "summary") {
   enc <- function(x) URLencode(x, reserved = TRUE)
   paste0("#issue=", issue_slug(issue), "&q=", enc(q),
          if (nzchar(by)) paste0("&by=", enc(by), "&g=", enc(g)) else "",
-         if (identical(view, "stacked")) "&view=stacked" else "")
+         if (identical(view, "all")) "&view=all" else "")
 }
 
-# The two ways to show a question. A question with combined answers (for
-# example Excellent or good) shows those; "stacked" always shows every answer.
-view_choices <- function(q) {
-  if (nzchar(q$categories_combined))
-    c("Combined answers" = "summary", "Every answer, stacked" = "stacked")
-  else c("Each answer" = "summary", "Stacked bars" = "stacked")
+# A question with combined answers (for example Excellent or good) can show
+# those ("summary") or every answer ("all"), each as one line per answer.
+# Other questions already show every answer, so they have no choice.
+view_choices <- c("Combined answers" = "summary", "Every answer" = "all")
+
+# Short margin of error for a table cell, from the codebook text:
+# "plus or minus 3.9 points" -> "±3.9"; the combined June 2020 halves have none.
+short_moe <- function(x) {
+  ifelse(grepl("^not listed", x),
+         paste0("Not listed (halves: ", gsub("plus or minus ([0-9.]+)( points)?", "\u00b1\\1",
+                                              sub(".*\\((.*) for each half\\)$", "\\1", x)), ")"),
+         sub("^plus or minus ([0-9.]+) points.*$", "\u00b1\\1", x))
+}
+
+# Issue Ratings: the "Results and margins of error by poll" section is a
+# table with a row per poll (the wording is under the graph's title): each answer (Not sure is left
+# out, at Aditi's request), the number asked and the margin of error. It
+# follows the filter; margins of error are only published for all voters.
+ratings_table <- function(ch) {
+  answers <- setdiff(strsplit(ch$q$categories, "|", fixed = TRUE)[[1]], "Not sure")
+  res <- trend_results[trend_results$issue == ch$q$issue & trend_results$series_id == ch$q$series_id &
+                       trend_results$view == "all" & trend_results$filter == ch$filter_by &
+                       trend_results$group == ch$group, ]
+  polls <- ch$polls
+  cell <- function(w, a) {
+    v <- res$percent[res$wave_code == w & res$category == a]
+    if (length(v) == 0 || is.na(v)) "Hidden" else paste0(v, "%")
+  }
+  rows <- lapply(seq_len(nrow(polls)), function(i) {
+    w <- polls$wave_code[i]
+    n <- res$n_asked[res$wave_code == w][1]
+    tags$tr(
+      tags$th(scope = "row", polls$wave_name[i]),
+      lapply(answers, function(a) tags$td(class = "num", cell(w, a))),
+      tags$td(class = "num", if (is.na(n)) "" else format(n, big.mark = ",")),
+      tags$td(if (nzchar(ch$filter_by)) "Not published" else short_moe(polls$moe_text[i])))
+  })
+  tagList(
+    h3(class = "trend-h3", paste("Results by poll:", ch$label)),
+    div(class = "trend-table-wrap", tags$table(class = "trend-table",
+      tags$thead(tags$tr(tags$th(scope = "col", "Poll"),
+                         lapply(answers, function(a) tags$th(scope = "col", class = "num", a)),
+                         tags$th(scope = "col", class = "num", "Number asked"),
+                         tags$th(scope = "col", "MoE"))),
+      tags$tbody(rows))),
+    p(class = "trend-note",
+      "Not sure is not shown, so a row may not add up to 100 percent.",
+      "MoE is the margin of error, in percentage points, for all voters; the poll does",
+      "not publish margins of error for groups.",
+      if (any(grepl("part of the sample", polls$moe_text)))
+        "Some polls asked this question of only part of the sample; the number asked shows how many.")
+  )
+}
+
+# A small chain-link icon (drawn inline, no icon package).
+link_icon <- paste0(
+  '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" ',
+  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">',
+  '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>',
+  '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>')
+
+# How the question was asked, shown under each graph's title: the wording
+# (each poll's own when it changed between polls) and the answer options.
+wording_block <- function(ch) {
+  w <- ch$polls$wording
+  same <- length(unique(tolower(gsub("[^A-Za-z0-9]", "", w)))) == 1
+  answers <- strsplit(ch$q$categories, "|", fixed = TRUE)[[1]]
+  div(class = "trend-wording",
+    if (same) p(tags$b("Question: "), w[length(w)])
+    else tagList(p(tags$b("Question"), " (the wording changed slightly between polls):"),
+                 tags$ul(lapply(seq_along(w), function(i)
+                   tags$li(tags$b(paste0(ch$polls$wave_name[i], ": ")), w[i])))),
+    p(tags$b("Answer options: "), paste(answers, collapse = ", ")))
 }
 
 list_and <- function(x) {
@@ -114,19 +199,24 @@ list_and <- function(x) {
 
 # ---- UI -----------------------------------------------------------------------
 
-issue_trends_ui <- function(id) {
+issue_trends_ui <- function(id, tab) {
   ns <- NS(id)
+  issues <- issues_in_tab(tab)
+  # With one issue in the tab there is nothing to choose, so the menu is hidden.
+  issue_menu <- selectInput(ns("issue"), "Issue", choices = issues, width = "100%")
+  if (length(issues) == 1) issue_menu <- div(style = "display:none", issue_menu)
   tagList(
     p(class = "intro",
-      "Choose an issue and a question, and filter by one group at a time if you like.",
+      if (length(issues) > 1) "Choose an issue and a question," else "Choose a question,",
+      "and filter by one group at a time if you like.",
       "Dots sit at the middle of the dates each poll was in the field, on an evenly spaced",
       "timeline, so the gaps between dots show the real time between polls.",
       "Hover over or tap a dot for the details."),
     layout_columns(
       col_widths = breakpoints(sm = 12, lg = c(4, 8)),
       card(class = "trend-controls", card_body(
-        selectInput(ns("issue"), "Issue", choices = trend_issue_menu, width = "100%"),
-        radioButtons(ns("question"), "Question", choices = questions_for(trend_issues[1]),
+        issue_menu,
+        radioButtons(ns("question"), "Question", choices = questions_for(issues[1]),
                      width = "100%"),
         tags$hr(),
         selectInput(ns("filter_by"), "Filter by",
@@ -137,24 +227,33 @@ issue_trends_ui <- function(id) {
           "One filter at a time: the poll has about 900 respondents,",
           "so groups within groups get too small.")
       )),
-      card(card_body(
-        uiOutput(ns("header")),
-        radioButtons(ns("view"), NULL, inline = TRUE,
-                     choices = c("Combined answers" = "summary", "Every answer, stacked" = "stacked")),
-        # Copies the address bar, which always holds a link to the current view.
-        tags$button(type = "button", class = "btn btn-link trend-copy",
+      card(class = "trend-graph", card_body(
+        # A small link icon in the top right corner. It copies the address
+        # bar, which always holds a link to the current view; "Copied" shows
+        # beside it for two seconds.
+        tags$button(type = "button", class = "btn trend-copy",
+          title = "Copy a link to this graph", `aria-label` = "Copy a link to this graph",
           onclick = paste0("var b=this; navigator.clipboard.writeText(location.href).then(",
-                           "function(){b.textContent='Link copied';",
-                           "setTimeout(function(){b.textContent='Copy a link to this graph';},2000);});"),
-          "Copy a link to this graph"),
+                           "function(){b.classList.add('copied');",
+                           "setTimeout(function(){b.classList.remove('copied');},2000);});"),
+          HTML(link_icon), span(class = "trend-copied", "Copied")),
+        uiOutput(ns("header")),
+        conditionalPanel("output.has_combined", ns = ns,
+          radioButtons(ns("view"), NULL, inline = TRUE, choices = view_choices)),
         plotlyOutput(ns("plot"), height = "380px"),
         uiOutput(ns("notes")),
         tags$details(class = "trend-details",
-          tags$summary("Question wording and margins of error"),
+          tags$summary(if (tab == "Issue Ratings") "Results and margins of error by poll"
+                       else "Margins of error by poll"),
           uiOutput(ns("wording"))),
-        tags$details(class = "trend-details",
-          tags$summary("Numbers"),
-          tableOutput(ns("numbers")))
+        # Issue Ratings already has a table of every answer by poll in the
+        # section above, so it has no Numbers section (Aditi, December 3, 2026).
+        # Policy Trends keeps it: it is the only place its exact numbers are
+        # written out, for anyone who cannot hover over the graph.
+        if (tab != "Issue Ratings")
+          tags$details(class = "trend-details",
+            tags$summary("Numbers"),
+            tableOutput(ns("numbers")))
       ))
     ),
     tags$footer(class = "app-footer",
@@ -163,17 +262,17 @@ issue_trends_ui <- function(id) {
       "standard definitions; people who did not give an answer for a filter (for example a",
       "party other than the three listed) are counted in all voters only. A point is hidden",
       sprintf("when fewer than %d people in the group were asked.", min_n_shown),
-      "Questions are linked across polls only where the poll's own records link them.",
       "The small marks along the bottom of each graph show when every poll was taken.")
   )
 }
 
 # ---- Server -------------------------------------------------------------------
 
-# `active` is TRUE while the Issue Trends tab is showing; the link in the
-# address bar only follows this tab then.
-issue_trends_server <- function(id, active = reactive(TRUE)) {
+# `active` is TRUE while this tab is showing; the link in the address bar
+# only follows this tab then.
+issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
   moduleServer(id, function(input, output, session) {
+    tab_issues <- issues_in_tab(tab)
 
     # ---- Opening a link to a view -------------------------------------------
     # The link's question and group are applied once the menus have caught up
@@ -181,11 +280,12 @@ issue_trends_server <- function(id, active = reactive(TRUE)) {
     pending <- reactiveValues(q = NULL, g = NULL, view = NULL)
     link_read <- reactiveVal(FALSE)
     observeEvent(session$clientData$url_hash, {
-      link <- read_trend_link(session$clientData$url_hash)
+      # Only a link to one of this tab's issues applies here.
+      link <- read_trend_link(session$clientData$url_hash, tab_issues)
       if (!is.null(link)) {
         pending$q <- link$q
         pending$g <- link$g
-        pending$view <- if (link$view %in% c("summary", "stacked")) link$view else NULL
+        pending$view <- if (link$view %in% view_choices) link$view else NULL
         if (identical(link$issue, input$issue)) {
           if (link$q %in% questions_for(link$issue)) updateRadioButtons(session, "question", selected = link$q)
           pending$q <- NULL
@@ -222,20 +322,25 @@ issue_trends_server <- function(id, active = reactive(TRUE)) {
       by <- if (identical(input$filter_by, "none")) "" else input$filter_by %||% ""
       g  <- if (nzchar(by)) req(input$group) else ""
       req(input$question %in% questions_for(input$issue))
-      updateQueryString(trend_link(input$issue, input$question, by, g, input$view), mode = "replace")
-    })
-
-    # Each question labels the two views its own way; the chosen view stays.
-    observeEvent(list(input$issue, input$question), {
       q <- trend_questions[trend_questions$issue == input$issue &
                            trend_questions$series_id == input$question, ]
-      req(nrow(q) == 1)
-      sel <- pending$view %||% input$view %||% "summary"
-      pending$view <- NULL
-      ch <- view_choices(q)
-      updateRadioButtons(session, "view", choiceNames = names(ch), choiceValues = unname(ch),
-                         selected = sel, inline = TRUE)
+      view <- if (nrow(q) == 1 && nzchar(q$categories_combined)) input$view else "summary"
+      updateQueryString(trend_link(input$issue, input$question, by, g, view), mode = "replace")
     })
+
+    # A view from a link is applied once; after that the chosen view stays.
+    observeEvent(list(input$issue, input$question), {
+      req(pending$view)
+      updateRadioButtons(session, "view", selected = pending$view)
+      pending$view <- NULL
+    })
+    # The view choice only shows for questions with combined answers.
+    output$has_combined <- reactive({
+      q <- trend_questions[trend_questions$issue == input$issue &
+                           trend_questions$series_id == input$question, ]
+      nrow(q) == 1 && nzchar(q$categories_combined)
+    })
+    outputOptions(output, "has_combined", suspendWhenHidden = FALSE)
 
     # Everything about the chosen question and group.
     chosen <- reactive({
@@ -252,17 +357,18 @@ issue_trends_server <- function(id, active = reactive(TRUE)) {
         left_join(select(poll_dates, wave_code, field_label, field_mid), by = "wave_code") |>
         arrange(field_mid)
       # "summary" shows the combined answers when the question has them.
-      stacked  <- identical(input$view, "stacked")
-      data_view <- if (!stacked && nzchar(q$categories_combined)) "combined" else "all"
+      every <- identical(input$view, "all") && nzchar(q$categories_combined)
+      data_view <- if (nzchar(q$categories_combined) && !every) "combined" else "all"
       res <- trend_results[trend_results$issue == q$issue & trend_results$series_id == q$series_id &
                            trend_results$view == data_view &
                            trend_results$filter == filter_by & trend_results$group == group, ]
       cats <- strsplit(if (data_view == "combined") q$categories_combined else q$categories,
                        "|", fixed = TRUE)[[1]]
-      list(q = q, polls = polls, res = res, cats = cats, stacked = stacked,
+      list(q = q, polls = polls, res = res, cats = cats, every = every,
+           filter_by = filter_by, group = group,
            # Lines need at least a few polls; otherwise bars.
-           chart = if (stacked) "stacked" else if (nrow(polls) < min_polls_for_lines) "bars" else "lines",
-           colors = if (stacked) stack_colors(cats) else color_for(cats),
+           chart = if (nrow(polls) < min_polls_for_lines) "bars" else "lines",
+           colors = if (every) ordered_colors(cats) else color_for(cats),
            label = if (nzchar(filter_by)) sprintf("%s (%s)", group, tolower(filter_by)) else "All voters")
     })
 
@@ -289,6 +395,7 @@ issue_trends_server <- function(id, active = reactive(TRUE)) {
         h2(class = "trend-title", ch$q$title),
         p(class = "trend-showing", paste("Showing:", ch$label)),
         p(class = "trend-asked", asked),
+        wording_block(ch),
         div(class = "trend-legend",
           lapply(ch$cats, function(cat) span(tags$i(class = if (ch$chart != "lines") "box",
                                                     style = paste0("background:", cols[[cat]])), cat)))
@@ -323,22 +430,6 @@ issue_trends_server <- function(id, active = reactive(TRUE)) {
       # Bars are one per poll, in time order, labeled with the poll's name.
       poll_axis <- list(type = "category", categoryorder = "array", categoryarray = d$wave_name,
                         fixedrange = TRUE, title = "", tickfont = list(size = 13))
-
-      if (ch$chart == "stacked") {
-        # Every answer, stacked to 100 percent, one bar per poll.
-        p <- plot_ly()
-        for (cat in ch$cats) {
-          y <- d[[cat]]
-          p <- add_trace(p, x = d$wave_name, y = y, type = "bar", name = cat, showlegend = FALSE,
-                         marker = list(color = cols[[cat]], line = list(color = "#ffffff", width = 1)),
-                         text = ifelse(!is.na(y) & y >= 5, paste0(y, "%"), ""),
-                         textposition = "inside", insidetextanchor = "middle",
-                         textfont = list(size = 12, color = text_on(cols[[cat]])),
-                         hovertext = hover, hoverinfo = "text")
-        }
-        return(base_layout(p, barmode = "stack", bargap = if (n_polls <= 2) 0.55 else 0.3,
-                           hovermode = "closest", xaxis = poll_axis))
-      }
 
       if (ch$chart == "bars") {
         # One or two polls: grouped bars, one per answer.
@@ -393,7 +484,7 @@ issue_trends_server <- function(id, active = reactive(TRUE)) {
       notes <- c(
         if (nrow(hidden)) sprintf("Not shown because fewer than %d people in this group were asked: %s.",
                                   min_n_shown, list_and(sprintf("%s (%d asked)", hidden$wave_name, hidden$n_asked))),
-        if (!ch$stacked) ch$q$collapse_note, ch$q$pooled_note, ch$q$partial_note,
+        if (!ch$every) ch$q$collapse_note, ch$q$pooled_note, ch$q$partial_note,
         if (ch$chart != "lines") "Polls are in time order; the space between them does not show the time between polls.")
       notes <- notes[!is.na(notes) & nzchar(notes)]
       tagList(lapply(notes, function(n) p(class = "trend-note", n)))
@@ -401,9 +492,8 @@ issue_trends_server <- function(id, active = reactive(TRUE)) {
 
     output$wording <- renderUI({
       ch <- chosen()
+      if (tab == "Issue Ratings") return(ratings_table(ch))
       tagList(
-        p(ch$q$wording),
-        h3(class = "trend-h3", "Margin of error by poll"),
         tags$ul(class = "trend-moe", lapply(seq_len(nrow(ch$polls)), function(i) {
           tags$li(tags$b(paste0(ch$polls$wave_name[i], ": ")), ch$polls$moe_text[i], " ",
                   span(class = "qid", ch$polls$question_id[i]))
