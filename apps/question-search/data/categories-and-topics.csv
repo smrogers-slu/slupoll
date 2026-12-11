@@ -1,0 +1,84 @@
+category,category_order,topic,topic_order,listing_only,home_questions
+Aiding the Poor and Cost of Living,1,Aid to the Poor,1,,6
+Aiding the Poor and Cost of Living,1,"Child Care, Pre-K and College Costs",2,,8
+Aiding the Poor and Cost of Living,1,Food Security: Groceries,3,,3
+Aiding the Poor and Cost of Living,1,Food Security: School Meals,4,,3
+Aiding the Poor and Cost of Living,1,Food Security: SNAP,5,,5
+Aiding the Poor and Cost of Living,1,Health Care Costs and Medicaid,6,,5
+Aiding the Poor and Cost of Living,1,Household Costs,7,,4
+Aiding the Poor and Cost of Living,1,Minimum Wage,8,,2
+Abortion,2,When Abortion Should Be Legal: Weeks of Pregnancy,1,,6
+Abortion,2,"When Abortion Should Be Legal: Circumstances (e.g., Rape and Incest)",2,,13
+Abortion,2,Abortion Ballot Measures and Court Rulings,3,,2
+Death Penalty,3,,,,9
+Education: Funding and Teachers,4,School Spending: Funding Formula,1,,5
+Education: Funding and Teachers,4,School Spending: Policy Opinions,2,,4
+Education: Funding and Teachers,4,School Spending: Voter Knowledge,3,,6
+Education: Funding and Teachers,4,Teacher Salaries: Policy Opinions,4,,13
+Education: Funding and Teachers,4,Teacher Salaries: Voter Knowledge,5,,13
+Education: Funding and Teachers,4,Teachers: Certification,6,,5
+Education: Funding and Teachers,4,Teachers: Recruitment and Retention,7,,12
+"Education: Schools, Classrooms, and Curriculum",5,A - F Grades for Public Schools,1,,5
+"Education: Schools, Classrooms, and Curriculum",5,"Cell Phones, Social Media, and Internet in Schools",2,,9
+"Education: Schools, Classrooms, and Curriculum",5,"Computers, AI and Media Literacy in Schools",3,,8
+"Education: Schools, Classrooms, and Curriculum",5,COVID-19 and Schools: Effects on Families,4,,39
+"Education: Schools, Classrooms, and Curriculum",5,COVID-19 and Schools: Reopening and Learning at Home,5,,10
+"Education: Schools, Classrooms, and Curriculum",5,Diversity in Schools: LGBTQ+,6,,12
+"Education: Schools, Classrooms, and Curriculum",5,Diversity in Schools: Race and Immigration,7,,5
+"Education: Schools, Classrooms, and Curriculum",5,School Attendance and Vaccine Rules,8,,4
+"Education: Schools, Classrooms, and Curriculum",5,"School Curriculum: Academics, Skills, and Civics",9,,14
+"Education: Schools, Classrooms, and Curriculum",5,School Safety,10,,7
+"Education: Schools, Classrooms, and Curriculum",5,School Start Times,11,,5
+"Education: Schools, Classrooms, and Curriculum",5,US Department of Education: Knowledge,12,,2
+"Education: Schools, Classrooms, and Curriculum",5,What Makes a Good School,13,,9
+"Education: Schools, Classrooms, and Curriculum",5,What Missourians Know About Their Schools,14,,9
+Education: Where Students Attend School,6,Charter Schools: Policy Opinions,1,,14
+Education: Where Students Attend School,6,Charter Schools: Use and Interest,2,,4
+Education: Where Students Attend School,6,Charter Schools: Voter Knowledge,3,,5
+Education: Where Students Attend School,6,College Loans and Scholarships,4,,2
+Education: Where Students Attend School,6,Education Savings Accounts: General,5,,16
+Education: Where Students Attend School,6,Education Savings Accounts: MO Scholars Program,6,,10
+Education: Where Students Attend School,6,Open Enrollment: General Support,7,,5
+Education: Where Students Attend School,6,Open Enrollment: How It Should Work,8,,9
+Elections,7,2026 Elections,1,,6
+Elections,7,2024 Elections,2,,14
+Elections,7,2022 Elections,3,,7
+Elections,7,2020 Elections,4,,7
+Elections,7,Ballot Measures,5,,11
+Federal Government and Foreign Policy,8,Bureaucracy,1,,6
+Federal Government and Foreign Policy,8,Federal Policies,2,yes,0
+Federal Government and Foreign Policy,8,Foreign Policy,3,,3
+Federal Government and Foreign Policy,8,Supreme Court Rulings,4,yes,0
+Government and Election Reform,9,Government Transparency,1,,3
+Government and Election Reform,9,Voting Rules,2,,12
+Government and Election Reform,9,Redistricting and Ballot Initiatives,3,,2
+Guns and Public Safety,10,Background Checks and Red Flag Laws,1,,6
+Guns and Public Safety,10,Gun Sales,2,,7
+Guns and Public Safety,10,Carrying Guns and Local Gun Laws,3,,4
+Guns and Public Safety,10,Guns and Shootings in Schools and Public Places,4,,7
+Guns and Public Safety,10,State Control of Police,5,,4
+Guns and Public Safety,10,Fentanyl Punishments,6,,2
+Guns and Public Safety,10,Immigration Enforcement,7,yes,0
+LGBTQ+ Issues,11,Sexual Orientation,1,,1
+LGBTQ+ Issues,11,Gender Identity,2,,6
+Public Health,12,Physical and Mental Health,1,,22
+Public Health,12,Vaccines,2,,10
+Public Health,12,Daylight Saving Time,3,,1
+Public Health,12,Trust in Health Agencies and Masks,4,,5
+Public Health,12,COVID-19,5,,12
+Race and Immigration,13,Race Relations,1,,11
+Race and Immigration,13,Race in Schools and Colleges,2,yes,0
+Race and Immigration,13,Protests,3,,2
+Race and Immigration,13,Immigration,4,,5
+"Sports, Gambling, and Video Lotteries",14,,,,8
+Taxes,15,Income and Sales Taxes,1,,8
+Taxes,15,Property Taxes,2,,2
+Taxes,15,Grocery Taxes,3,yes,0
+Taxes,15,Childcare Tax Credits,4,,3
+Taxes,15,Taxes for Schools,5,,3
+Technology,16,Technology in Society,1,,5
+Technology,16,Data Centers,2,,6
+Technology,16,Social Media,3,,2
+Technology,16,AI in Campaigns,4,,2
+Technology,16,Technology in Schools,5,yes,0
+Just for Fun,17,,,,7
