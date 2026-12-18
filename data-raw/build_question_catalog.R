@@ -19,6 +19,8 @@ suppressPackageStartupMessages({
   library(dplyr)
   library(tidyr)
 })
+# The 16 held-back partner questions (never written to the app).
+source("data-raw/held_back.R")
 
 library_dir <- Sys.getenv(
   "SLUPOLL_LIBRARY",
@@ -78,14 +80,16 @@ catalog <- codebook |>
     answer_options,
     codebook_row = row_id   # keeps the codebook's own question order within a wave
   ) |>
-  arrange(desc(wave_date), codebook_row)
+  arrange(desc(wave_date), codebook_row) |>
+  drop_held_back()
 
 # Checks: stop loudly if anything looks off, rather than writing a bad file.
 stopifnot(
   !anyNA(catalog$wave_date),
   all(grepl("^STLU[0-9]{4}$", catalog$wave_code)),
   n_distinct(catalog$wave_code) == 11,
-  !any(duplicated(catalog[c("wave_code", "variable")]))
+  !any(duplicated(catalog[c("wave_code", "variable")])),
+  !any(catalog$wave_code == held_back_wave & catalog$variable %in% held_back_ids)
 )
 
 write_csv(catalog, out_path, na = "")

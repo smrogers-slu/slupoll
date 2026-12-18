@@ -24,6 +24,8 @@
 
 library(haven)
 library(dplyr)
+# The 16 held-back partner questions (never written to the app).
+source("data-raw/held_back.R")
 
 library_dir <- Sys.getenv(
   "SLUPOLL_LIBRARY",
@@ -125,8 +127,9 @@ for (i in seq_len(nrow(waves))) {
   }
 }
 
-results <- bind_rows(results)
+results <- drop_held_back(bind_rows(results))
 notes   <- bind_rows(notes)
+if (nrow(notes) > 0) notes <- drop_held_back(notes)
 
 # Checks: shares for each question add to 1, and nothing is duplicated.
 sums <- results |> filter(kind == "options") |>

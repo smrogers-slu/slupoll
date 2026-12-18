@@ -19,6 +19,8 @@
 #   From the repo root:  source("data-raw/build_published_graphs.R")
 
 library(dplyr)
+# The 16 held-back partner questions (never written to the app).
+source("data-raw/held_back.R")
 
 library_dir <- Sys.getenv(
   "SLUPOLL_LIBRARY",
@@ -85,7 +87,8 @@ graphs <- bind_rows(lapply(files, function(f) {
 })) |>
   filter(variable != "") |>
   inner_join(waves, by = "wave_name") |>
-  select(wave_code, variable, graph_title)
+  select(wave_code, variable, graph_title) |>
+  drop_held_back()
 
 in_catalog <- paste(graphs$wave_code, graphs$variable) %in%
   paste(catalog$wave_code, catalog$variable)
