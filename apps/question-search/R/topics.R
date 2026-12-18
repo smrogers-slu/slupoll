@@ -57,6 +57,11 @@ tp_by_id       <- split(tp_results, tp_results$id)
 tp_numeric_ids <- unique(tp_results$id[tp_results$row_type == "median"])
 tp_combined_ids <- unique(tp_results$id[tp_results$row_type == "combined"])
 tp_categories  <- unique(tp_cats$category[order(tp_cats$category_order)])
+# Two more categories at the end of both Category menus (Aditi, December 18,
+# 2026): they list the questions on the Issue Ratings and Approval Ratings
+# tabs, each a link that opens it there. They are not in Steve's files.
+tp_rating_cats <- c("Issue Ratings", "Approval Ratings")
+tp_categories  <- c(tp_categories, tp_rating_cats)
 tp_home_rows   <- tp_buttons[tp_buttons$placement == "home", ]
 
 # The polls, newest first (for the Questions by Poll tab).
@@ -93,7 +98,47 @@ tp_home <- function(key) tp_home_rows[tp_home_rows$button_key == key, ]
 tp_poll_keys <- function(poll) unique(tp_members$button_key[tp_members$poll_abbrev == poll])
 tp_poll_categories <- function(poll) {
   x <- tp_buttons[tp_buttons$button_key %in% tp_poll_keys(poll), ]
-  unique(x$category[order(x$category_order)])
+  r <- tp_rating_cats[vapply(tp_rating_cats, function(cc) nrow(tp_rating_list(cc, poll)) > 0, TRUE)]
+  c(unique(x$category[order(x$category_order)]), r)
+}
+# The questions of a ratings tab, in the tab's own order (for Approval
+# Ratings: current officeholders, then past). With a poll, only those asked
+# in it (poll is a poll abbreviation, for example FEB26).
+tp_rating_list <- function(cat, poll = NULL) {
+  q <- trend_questions[trend_questions$issue_group == cat, ]
+  q <- q[order(match(q$issue, unique(q$issue)), q$question_order), ]
+  if (!is.null(poll)) {
+    wave <- tp_polls$poll[match(poll, tp_polls$poll_abbrev)]
+    asked <- trend_polls$series_id[trend_polls$wave_name == wave & trend_polls$issue %in% q$issue]
+    q <- q[q$series_id %in% asked, ]
+  }
+  q
+}
+# The right-hand card for a ratings category: one link per question.
+tp_ratings_card <- function(ns, cat, poll = NULL) {
+  q <- tp_rating_list(cat, poll)
+  poll_name <- if (!is.null(poll)) tp_polls$poll[match(poll, tp_polls$poll_abbrev)]
+  items <- list(); last <- NA_character_
+  for (i in seq_len(nrow(q))) {
+    if (length(unique(q$issue)) > 1 && !identical(q$issue[i], last))
+      items[[length(items) + 1]] <- div(class = "topic-subheading", q$issue[i])
+    last <- q$issue[i]
+    items[[length(items) + 1]] <- tags$li(tags$a(href = "#", q$title[i],
+      onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'}); return false;",
+                        ns("rating_open"), paste(q$issue[i], q$series_id[i], sep = "|"))))
+  }
+  card(class = "trend-graph", card_body(
+    h2(class = "trend-title", cat),
+    p(class = "trend-showing",
+      if (is.null(poll)) sprintf("These questions have their own pages on the %s tab, with a graph over time and a filter by group. Choose one to open it.", cat)
+      else sprintf("Asked in %s. Each opens on the %s tab, with every poll that asked it and a filter by group.", poll_name, cat)),
+    tags$ul(class = "rating-links", items)))
+}
+# A link's value: "issue|series_id".
+tp_rating_open <- function(v) {
+  if (is.null(v)) return(NULL)
+  p <- strsplit(v, "|", fixed = TRUE)[[1]]
+  list(issue = p[1], q = p[2], at = Sys.time())
 }
 tp_poll_place <- function(poll, cat) {
   x <- tp_buttons[tp_buttons$button_key %in% tp_poll_keys(poll) & tp_buttons$category == cat, ]
@@ -738,6 +783,9 @@ tp_radio <- function(id, label, items, selected) {
 # Styles for both tabs, and the Reset button beside "Filter by" (her Issue
 # Ratings tab uses the filter-row and filter-reset classes too).
 tp_css <- "
+  .rating-links { list-style: none; padding-left: 0; margin: 4px 0 0; }
+  .rating-links li { margin: 0 0 8px; }
+  .rating-links .topic-subheading { margin-top: 12px; }
   .topic-subheading { font-size: .8rem; color: #767676; text-transform: uppercase;
                       letter-spacing: .04em; margin: 10px 0 2px; cursor: default; }
   .topic-panel + .topic-panel { margin-top: 14px; }
@@ -805,11 +853,13 @@ topics_ui <- function(id) {
         conditionalPanel("output.has_topics", ns = ns,
           selectInput(ns("topic"), "Topic", choices = tp_topics_of(tp_categories[1]), width = "100%")),
         uiOutput(ns("related")),
-        uiOutput(ns("buttons")),
-        tags$hr(),
-        tp_filter_row(ns)
+        conditionalPanel("!output.is_ratings", ns = ns,
+          uiOutput(ns("buttons")),
+          tags$hr(),
+          tp_filter_row(ns))
       )),
-      tp_graph_card(ns)
+      div(conditionalPanel("!output.is_ratings", ns = ns, tp_graph_card(ns)),
+          conditionalPanel("output.is_ratings", ns = ns, uiOutput(ns("ratings_links"))))
     ),
     tp_footer
   )
@@ -829,11 +879,13 @@ polls_ui <- function(id) {
                     choices = setNames(tp_polls$poll_abbrev, tp_polls$poll)),
         selectInput(ns("category"), "Category", width = "100%",
                     choices = tp_poll_categories(tp_polls$poll_abbrev[1])),
-        uiOutput(ns("buttons")),
-        tags$hr(),
-        tp_filter_row(ns)
+        conditionalPanel("!output.is_ratings", ns = ns,
+          uiOutput(ns("buttons")),
+          tags$hr(),
+          tp_filter_row(ns))
       )),
-      tp_graph_card(ns)
+      div(conditionalPanel("!output.is_ratings", ns = ns, tp_graph_card(ns)),
+          conditionalPanel("output.is_ratings", ns = ns, uiOutput(ns("ratings_links"))))
     ),
     tp_footer
   )
@@ -1021,7 +1073,16 @@ topics_server <- function(id, active = reactive(TRUE), open = reactive(NULL)) {
         tags$summary(sprintf("Related ratings (%d)", nrow(x))), tags$ul(items))
     })
 
-    list(rating = reactive(input$rating_click))
+    # ---- The Issue Ratings and Approval Ratings categories ----------------------------------
+    output$is_ratings <- reactive(isTRUE(input$category %in% tp_rating_cats))
+    outputOptions(output, "is_ratings", suspendWhenHidden = FALSE)
+    output$ratings_links <- renderUI({
+      req(input$category %in% tp_rating_cats)
+      tp_ratings_card(session$ns, input$category)
+    })
+
+    list(rating = reactive(input$rating_click),
+         rating_open = reactive(tp_rating_open(input$rating_open)))
   })
 }
 
@@ -1108,9 +1169,17 @@ polls_server <- function(id, active = reactive(TRUE), open = reactive(NULL)) {
       updateQueryString(poll_link(s$poll, s$key, by), mode = "replace")
     })
 
+    output$is_ratings <- reactive(isTRUE(input$category %in% tp_rating_cats))
+    outputOptions(output, "is_ratings", suspendWhenHidden = FALSE)
+    output$ratings_links <- renderUI({
+      req(input$poll, input$category %in% tp_rating_cats)
+      tp_ratings_card(session$ns, input$category, input$poll)
+    })
+
     list(across = reactive({
       req(input$across)
       list(key = input$across, by = if (pg$cur_set() == "All") "" else isolate(pg$cur_set()))
-    }))
+    }),
+    rating_open = reactive(tp_rating_open(input$rating_open)))
   })
 }

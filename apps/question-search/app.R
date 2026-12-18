@@ -438,6 +438,15 @@ server <- function(input, output, session) {
     open_topic(c(polls$across(), list(at = Sys.time())))
     nav_select("tab", "Questions by Topic")
   })
+  # The Issue Ratings and Approval Ratings categories on Questions by Topic and
+  # Questions by Poll: a question's link opens it on its ratings tab.
+  open_rating_tab <- function(o) {
+    req(o)
+    open_rating(o)
+    nav_select("tab", trend_questions$issue_group[match(o$issue, trend_questions$issue)])
+  }
+  observeEvent(topics$rating_open(), open_rating_tab(topics$rating_open()))
+  observeEvent(polls$rating_open(), open_rating_tab(polls$rating_open()))
   rating_click <- topics$rating
   # A related-rating link on Questions by Topic opens that question on Issue Ratings.
   observeEvent(rating_click(), {
