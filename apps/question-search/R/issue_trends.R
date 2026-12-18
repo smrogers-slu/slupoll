@@ -171,6 +171,24 @@ ratings_table <- function(ch) {
   )
 }
 
+# The copy-link button's script. On Posit Connect Cloud the address bar holds
+# a temporary "/_w_<id>/" part for one running copy of the app; the link
+# leaves it out, so it is the app's permanent address plus the view. If the
+# browser blocks the clipboard, the link is shown in a box to copy by hand.
+copy_link_js <- "
+function copyTrendLink(b) {
+  var path = location.pathname.replace(/\\/_w_[0-9a-f]+\\/?$/, '/');
+  var link = location.origin + path + location.search + location.hash;
+  var done = function () {
+    b.classList.add('copied');
+    setTimeout(function () { b.classList.remove('copied'); }, 2000);
+  };
+  var fallback = function () { window.prompt('Copy this link to the graph:', link); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(link).then(done, fallback);
+  } else { fallback(); }
+}"
+
 # A small chain-link icon (drawn inline, no icon package).
 link_icon <- paste0(
   '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" ',
@@ -206,6 +224,8 @@ issue_trends_ui <- function(id, tab) {
   issue_menu <- selectInput(ns("issue"), "Issue", choices = issues, width = "100%")
   if (length(issues) == 1) issue_menu <- div(style = "display:none", issue_menu)
   tagList(
+    # The copy-link script, added once to the page however many tabs use it.
+    singleton(tags$head(tags$script(HTML(copy_link_js)))),
     p(class = "intro",
       if (length(issues) > 1) "Choose an issue and a question," else "Choose a question,",
       "and filter by one group at a time if you like.",
@@ -228,14 +248,12 @@ issue_trends_ui <- function(id, tab) {
           "so groups within groups get too small.")
       )),
       card(class = "trend-graph", card_body(
-        # A small link icon in the top right corner. It copies the address
-        # bar, which always holds a link to the current view; "Copied" shows
-        # beside it for two seconds.
+        # A small link icon in the top right corner. It copies a link to the
+        # current view (the address bar always holds the view after "#");
+        # "Copied" shows beside it for two seconds.
         tags$button(type = "button", class = "btn trend-copy",
           title = "Copy a link to this graph", `aria-label` = "Copy a link to this graph",
-          onclick = paste0("var b=this; navigator.clipboard.writeText(location.href).then(",
-                           "function(){b.classList.add('copied');",
-                           "setTimeout(function(){b.classList.remove('copied');},2000);});"),
+          onclick = "copyTrendLink(this)",
           HTML(link_icon), span(class = "trend-copied", "Copied")),
         uiOutput(ns("header")),
         conditionalPanel("output.has_combined", ns = ns,
