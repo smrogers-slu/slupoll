@@ -487,8 +487,12 @@ tp_plot <- function(pn, height = 380) {
     # R's checker does not list it and prints a warning. It is set after the
     # build, and the widget is not built (and checked) a second time.
     b$x$layout$bargroupgap <- 0.08
+    # Larger labels that grow with the graph's width (scale_bar_fonts() in
+    # R/issue_trends.R); the axes make their own margins.
+    b$x$layout$xaxis$automargin <- TRUE
+    b$x$layout$yaxis$automargin <- TRUE
     b$preRenderHook <- NULL
-    return(b)
+    return(scale_bar_fonts(b))
   }
 
   # Copied from the "lines" part of output$plot in issue_trends_server(): a date
@@ -500,6 +504,7 @@ tp_plot <- function(pn, height = 380) {
                                line = list(width = 1.5, color = "#b5b6b4")))
   xs <- unique(d[order(d$x_date), c("x", "x_date")])
   n_polls <- nrow(xs)
+  lab <- list()
   for (s in pn$series_levels) {
     ds <- d[d$series == s, ]
     ds <- ds[match(xs$x, ds$x), ]
@@ -507,17 +512,25 @@ tp_plot <- function(pn, height = 380) {
     y <- ds$value
     shown <- which(!is.na(y))
     labelled <- if (n_polls <= max_all_labels) shown else unique(c(shown[1], shown[length(shown)]))
-    text <- ifelse(seq_len(n_polls) %in% labelled, ds$text, "")
-    pos <- ifelse(n_polls > 1 & seq_len(n_polls) == 1, "middle left", "middle right")
-    p <- add_trace(p, x = xs$x_date, y = y, type = "scatter", mode = "lines+markers+text",
+    # Labels are placed as annotations and spread apart where they would
+    # overlap (line_label_annotations() in R/issue_trends.R).
+    lab[[s]] <- data.frame(x = xs$x_date[labelled], y = y[labelled], text = ds$text[labelled],
+                           side = ifelse(n_polls > 1 & labelled == 1, "left", "right"))
+    p <- add_trace(p, x = xs$x_date, y = y, type = "scatter", mode = "lines+markers",
                    name = s, showlegend = FALSE, connectgaps = FALSE,
                    line = list(color = pn$colors[[s]], width = 2.5),
                    marker = list(color = pn$colors[[s]], size = 10,
                                  line = list(color = "#ffffff", width = 1.5)),
-                   text = text, textposition = pos, cliponaxis = FALSE,
-                   textfont = list(size = 13, color = "#1a1a1a"),
+                   cliponaxis = FALSE,
                    hovertext = hover_for(ds), hoverinfo = "text")
   }
+  lab <- do.call(rbind, lab)
+  if (is.null(lab)) lab <- data.frame(x = as.Date(character()), y = numeric(), text = character(), side = character())
+  lab <- lab[!is.na(lab$y) & !is.na(lab$text), , drop = FALSE]
+  p <- layout(p, annotations = line_label_annotations(
+    lab$x, lab$y, lab$text, lab$side,
+    gap = line_label_gap(yaxis$range, height),
+    lo = yaxis$range[1], hi = yaxis$range[2]))
   base_layout(p, hovermode = "closest",
     xaxis = list(type = "date", range = c("2019-07-01", "2027-01-01"),
                  tickmode = "array", tickvals = paste0(2020:2026, "-01-01"),
@@ -602,7 +615,7 @@ tp_one_table <- function(spec, ii, set) {
       body[[length(body) + 1]] <- tags$tr(lead, vals, tail)
     }
   }
-  head <- tags$tr(th("Poll"), if (grp) th(set),
+  head <- tags$tr(th("Poll"), if (grp) th(set_display(set)),
                   if (numeric) th("Median", TRUE) else lapply(cols$label, th, num = TRUE),
                   th("Number asked", TRUE), if (!numeric) th("MoE"))
   div(class = "trend-table-wrap", tags$table(class = "trend-table", tags$thead(head), tags$tbody(body)))
@@ -619,7 +632,7 @@ tp_table <- function(spec, set = "All") {
       if (per_question) h3(class = "trend-h3", paste("Results by poll:", m$label[ii])),
       tp_one_table(spec, ii, set))),
     p(class = "trend-note",
-      if (!spec$all_numeric) "Every answer is shown, Not sure included; a row may not add up to 100 percent because of rounding.",
+      if (!spec$all_numeric) "All response options are shown, Not sure included; a row may not add up to 100 percent because of rounding.",
       if (!spec$all_numeric) "MoE is the margin of error, in percentage points, for all voters; the poll does not publish margins of error for groups.",
       "Number asked is how many people in the group were asked the question."))
 }
@@ -739,8 +752,8 @@ tp_css <- "
 # "Filter by" with its Reset button, and her hint.
 tp_filter_row <- function(ns) tagList(
   div(class = "filter-row",
-    selectInput(ns("filter_by"), "Filter by",
-                choices = c("No filter (all voters)" = "none", tp_group_sets), width = "100%"),
+    selectInput(ns("filter_by"), filter_by_label,
+                choices = c("No filter (all voters)" = "none", set_choices(tp_group_sets)), width = "100%"),
     actionButton(ns("reset"), "Reset", class = "btn-sm btn-outline-secondary filter-reset",
                  title = "Back to all voters and the page's first view")),
   p(class = "trend-hint",
@@ -754,6 +767,7 @@ tp_graph_card <- function(ns) card(class = "trend-graph", card_body(
   # the link in a box if the browser blocks the clipboard (copy_link_js in
   # R/issue_trends.R; singleton() adds the script to the page only once).
   singleton(tags$head(tags$script(HTML(copy_link_js)))),
+  singleton(tags$head(tags$script(HTML(bar_font_js)))),
   tags$button(type = "button", class = "btn trend-copy",
     title = "Copy a link to this graph", `aria-label` = "Copy a link to this graph",
     onclick = "copyTrendLink(this)",
@@ -843,7 +857,7 @@ tp_page_server <- function(input, output, session, spec, pending) {
     want <- if (!is.null(pending$by)) pending$by else isolate(input$filter_by)
     pending$by <- NULL
     sel <- if (!is.null(want) && want %in% s$sets) want else "none"
-    updateSelectInput(session, "filter_by", choices = c("No filter (all voters)" = "none", s$sets),
+    updateSelectInput(session, "filter_by", choices = c("No filter (all voters)" = "none", set_choices(s$sets)),
                       selected = sel)
     v <- if (!is.null(pending$view) && pending$view %in% view_choices) pending$view else s$default_v
     pending$view <- NULL
@@ -880,7 +894,8 @@ tp_page_server <- function(input, output, session, spec, pending) {
              else sprintf("Asked in %d polls, %s back to %s", length(waves), waves[1], waves[length(waves)])
     showing <- if (pg$set == "All") "All voters" else {
       g <- if (is.null(pg$rows)) character(0) else tp_groups_in(pg$rows)
-      sprintf("%s (%s)", pg$set, list_and(g))
+      # Community type: "Urban, Suburban and Rural" says it all.
+      if (pg$set == "Community type") list_and(g) else sprintf("%s (%s)", pg$set, list_and(g))
     }
     tagList(
       if (s$single_poll && length(s$all_polls) > 1)
@@ -1012,12 +1027,33 @@ topics_server <- function(id, active = reactive(TRUE), open = reactive(NULL)) {
 
 # ---- Server: Questions by Poll -------------------------------------------------------------------
 
+# `open` is a reactive that, when it changes, opens list(poll, key) on this
+# tab (from "Full results" on Question Search; Aditi, December 18, 2026).
 # Returns a list of reactives: across (list(key, by) when "See this question
 # across polls" is clicked; app.R opens it on Questions by Topic).
-polls_server <- function(id, active = reactive(TRUE)) {
+polls_server <- function(id, active = reactive(TRUE), open = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     pending <- reactiveValues(key = NULL, by = NULL, view = NULL, for_key = NULL)
     link_read <- reactiveVal(FALSE)
+
+    # Open a poll and button at the button's home category, as a link does,
+    # back to all voters. When the poll and category are already showing, the
+    # list is not drawn again, so the radio button is set directly.
+    observeEvent(open(), {
+      o <- open()
+      # Already showing: only back to all voters.
+      cur <- tryCatch(isolate(cur_key()), error = function(e) NULL)
+      if (identical(input$poll, o$poll) && identical(cur, o$key)) {
+        updateSelectInput(session, "filter_by", selected = "none")
+        return()
+      }
+      cat_home <- tp_home(o$key)$category
+      pending$key <- o$key; pending$by <- ""; pending$for_key <- o$key
+      if (!identical(input$poll, o$poll)) updateSelectInput(session, "poll", selected = o$poll)
+      updateSelectInput(session, "category", choices = tp_poll_categories(o$poll), selected = cat_home)
+      if (identical(input$poll, o$poll) && identical(input$category, cat_home))
+        updateRadioButtons(session, "button", selected = o$key)
+    })
 
     observeEvent(session$clientData$url_hash, {
       link <- read_poll_link(session$clientData$url_hash)

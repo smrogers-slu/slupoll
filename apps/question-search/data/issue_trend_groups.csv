@@ -30,3 +30,11 @@
 "Ideology","Liberal",1
 "Ideology","Moderate",2
 "Ideology","Conservative",3
+"Kids in school","Has kids in school",1
+"Kids in school","No kids in school",2
+"Children under 18","Yes",1
+"Children under 18","No",2
+"Physical health","Good",1
+"Physical health","Fair or Poor",2
+"Mental health","Good",1
+"Mental health","Fair or Poor",2

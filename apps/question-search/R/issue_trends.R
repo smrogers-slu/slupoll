@@ -101,10 +101,15 @@ with_breaks <- function(x, brk, fill) {
 # Never red and never orange (05 Analysis Conventions, section 8).
 answer_colors <- c("#00244D", "#53C3EE", "#795D3E", "#003DA5")
 not_sure_gray <- "#8C8E8C"
+# A question with more than four answers besides Not sure (top priority has
+# five) adds the design system's lighter blue and bronze, so no two answers
+# share a color.
+extra_answer_colors <- c("#B39977", "#8FB3DD")
 color_for <- function(cats) {
   out <- rep(not_sure_gray, length(cats))
   others <- tolower(cats) != "not sure"
-  out[others] <- answer_colors[(seq_len(sum(others)) - 1) %% length(answer_colors) + 1]
+  pal <- if (sum(others) > length(answer_colors)) c(answer_colors, extra_answer_colors) else answer_colors
+  out[others] <- pal[(seq_len(sum(others)) - 1) %% length(pal) + 1]
   setNames(out, cats)
 }
 # Every answer of a five-answer question (for example Excellent, Good, Fair,
@@ -159,7 +164,7 @@ trend_link <- function(issue, q, by, g, view = "summary") {
 # A question with combined answers (for example Excellent or good) can show
 # those ("summary") or every answer ("all"), each as one line per answer.
 # Other questions already show every answer, so they have no choice.
-view_choices <- c("Combined answers" = "summary", "Every answer" = "all")
+view_choices <- c("Combined answers" = "summary", "All Response Options" = "all")
 
 # Short margin of error for a table cell, from the codebook text:
 # "plus or minus 3.9 points" -> "±3.9"; the combined June 2020 halves have none.
@@ -202,7 +207,8 @@ ratings_table <- function(ch) {
                          tags$th(scope = "col", "MoE"))),
       tags$tbody(rows))),
     p(class = "trend-note",
-      "Not sure is not shown, so a row may not add up to 100 percent.",
+      if ("Not sure" %in% strsplit(ch$q$categories, "|", fixed = TRUE)[[1]])
+        "Not sure is not shown, so a row may not add up to 100 percent.",
       "MoE is the margin of error, in percentage points, for all voters; the poll does",
       "not publish margins of error for groups.",
       if (any(grepl("part of the sample", polls$moe_text)))
@@ -228,6 +234,103 @@ function copyTrendLink(b) {
   } else { fallback(); }
 }"
 
+# Bar graphs: the axis labels and the numbers on the bars grow with the
+# graph's width (Aditi, December 18, 2026: about 1.5 times the old 13 px on a
+# computer; twice and 1.75 times were too large). Size = width / bar_font_divisor, kept
+# between bar_font_min and bar_font_max, so a usual computer window (graph
+# about 585 px wide) gets 20 px, a wide screen at most 22 px and a phone 16 px.
+# It is set again whenever the graph's width changes (a resized window, a
+# phone turned, a tab first shown). The margins grow to fit (automargin).
+bar_font_min <- 16
+bar_font_max <- 22
+bar_font_divisor <- 29
+bar_font_js <- sprintf("
+function slupollScaleBarFonts(el) {
+  var apply = function () {
+    var w = el.clientWidth;
+    if (!w || !window.Plotly || !el.data) return;
+    var s = Math.max(%d, Math.min(%d, Math.round(w / %d)));
+    if (el._slupollFont === s) return;
+    el._slupollFont = s;
+    var bars = [];
+    for (var i = 0; i < el.data.length; i++) if (el.data[i].type === 'bar') bars.push(i);
+    // A number on a bar is also kept narrower than its bar (about 1.7 times
+    // its size for \"34%%\"), so side-by-side bars do not run into each other.
+    var t = s, fl = el._fullLayout, xa = fl && fl.xaxis;
+    if (xa && xa._length && xa._categories && xa._categories.length && bars.length) {
+      var group = xa._length / xa._categories.length * (1 - (fl.bargap || 0));
+      var bar = group / bars.length * (1 - (fl.bargroupgap || 0));
+      t = Math.max(11, Math.min(s, Math.floor(bar / 1.7)));
+    }
+    if (bars.length) Plotly.restyle(el, {'textfont.size': t}, bars);
+    // uniformtext: every number on a bar the same size (plotly would otherwise
+    // shrink a number wider than its bar).
+    Plotly.relayout(el, {'xaxis.tickfont.size': s, 'yaxis.tickfont.size': s,
+                         'margin.t': Math.round(s * 1.3),
+                         'uniformtext.minsize': t, 'uniformtext.mode': 'show'});
+  };
+  apply();
+  if (window.ResizeObserver) new ResizeObserver(apply).observe(el);
+}", bar_font_min, bar_font_max, bar_font_divisor)
+# Use on a finished bar graph widget.
+scale_bar_fonts <- function(widget) htmlwidgets::onRender(widget, "function(el) { slupollScaleBarFonts(el); }")
+
+# Wording on every tab (Aditi, December 18, 2026): the Filter by menu's
+# label, and how a group set is named on the page. The sets keep their own
+# names in the data and in shared links (by=Community%20type still works).
+filter_by_label <- "Filter by Partisanship and Demographic Groups"
+set_display <- function(x) ifelse(x == "Community type", "Urban, Suburban, Rural", x)
+set_choices <- function(sets) setNames(sets, set_display(sets))
+
+# Line graph labels (Aditi, December 18, 2026: labels at the same poll ran
+# over each other). The numbers are drawn as annotations, not as text on the
+# lines, so they can be moved: labels at the same poll and on the same side
+# that would overlap are spread apart, as little as possible, and each stays
+# as close to its own dot as it can. `gap` is the space one label needs, in
+# the y axis's units (line_label_gap()).
+line_label_gap <- function(y_range, height, px = 16) {
+  # The plot area is the graph's height less about 46 px of margins.
+  px * diff(y_range) / max(height - 46, 100)
+}
+spread_labels <- function(y, gap, lo = -Inf, hi = Inf) {
+  o <- order(y); ys <- y[o]
+  # Clusters of labels too close together; each cluster is centred on its
+  # labels' own positions, and clusters that then touch are joined.
+  cl <- lapply(seq_along(ys), function(i) i)
+  pos <- function(k) {
+    m <- cl[[k]]; start <- mean(ys[m]) - (length(m) - 1) * gap / 2
+    start <- min(max(start, lo), hi - (length(m) - 1) * gap)
+    start + (seq_along(m) - 1) * gap
+  }
+  repeat {
+    joined <- FALSE
+    k <- 1
+    while (k < length(cl)) {
+      if (max(pos(k)) + gap > min(pos(k + 1)) + 1e-9) {
+        cl[[k]] <- c(cl[[k]], cl[[k + 1]]); cl[[k + 1]] <- NULL; joined <- TRUE
+      } else k <- k + 1
+    }
+    if (!joined) break
+  }
+  out <- unlist(lapply(seq_along(cl), pos))
+  res <- numeric(length(y)); res[o] <- out; res
+}
+# x, y, text: one entry per label; side: "left" or "right" of its dot.
+line_label_annotations <- function(x, y, text, side, gap, lo = -Inf, hi = Inf) {
+  if (!length(x)) return(list())
+  key <- paste(as.character(x), side)
+  y_new <- y
+  for (k in unique(key)) {
+    i <- which(key == k)
+    y_new[i] <- spread_labels(y[i], gap, lo, hi)
+  }
+  lapply(seq_along(x), function(i) list(
+    x = x[i], y = y_new[i], text = text[i], showarrow = FALSE,
+    xanchor = if (side[i] == "left") "right" else "left",
+    xshift = if (side[i] == "left") -8 else 8,
+    font = list(size = 13, color = "#1a1a1a")))
+}
+
 # A small chain-link icon (drawn inline, no icon package).
 link_icon <- paste0(
   '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" ',
@@ -249,6 +352,17 @@ wording_block <- function(ch) {
     p(tags$b("Answer options: "), paste(answers, collapse = ", ")))
 }
 
+# How a group is named on the page: "Democrats (party)"; a yes or no group
+# as "Children under 18: Yes"; a group that already says what it is
+# ("Has kids in school") on its own.
+group_label <- function(filter_by, group) {
+  if (!nzchar(filter_by)) "All voters"
+  else if (filter_by == "Community type") group
+  else if (group %in% c("Yes", "No")) sprintf("%s: %s", filter_by, group)
+  else if (grepl(tolower(filter_by), tolower(group), fixed = TRUE)) group
+  else sprintf("%s (%s)", group, tolower(filter_by))
+}
+
 list_and <- function(x) {
   if (length(x) < 3) paste(x, collapse = " and ")
   else paste0(paste(x[-length(x)], collapse = ", "), " and ", x[length(x)])
@@ -263,15 +377,14 @@ issue_trends_ui <- function(id, tab) {
   issue_menu <- selectInput(ns("issue"), issue_menu_label(tab), choices = issues, width = "100%")
   if (length(issues) == 1) issue_menu <- div(style = "display:none", issue_menu)
   tagList(
-    # The copy-link script, added once to the page however many tabs use it.
+    # The copy-link and bar-font scripts, added once to the page however many tabs use them.
     singleton(tags$head(tags$script(HTML(copy_link_js)))),
+    singleton(tags$head(tags$script(HTML(bar_font_js)))),
     p(class = "intro",
-      if (tab == "Approval Ratings") "Choose current or past officeholders and an office,"
-      else if (length(issues) > 1) "Choose an issue and a question," else "Choose a question,",
-      "and filter by one group at a time if you like.",
-      "Dots sit at the middle of the dates each poll was in the field, on an evenly spaced",
-      "timeline, so the gaps between dots show the real time between polls.",
-      "Hover over or tap a dot for the details."),
+      # Aditi's wording, December 18, 2026.
+      "Filter by a group set below. On line graphs, dots sit at the date each poll was in",
+      "the field. Gaps between dots then reflect the real time between polls.",
+      "Hover over or tap a bar or dot for date details."),
     layout_columns(
       col_widths = breakpoints(sm = 12, lg = c(4, 8)),
       card(class = "trend-controls", card_body(
@@ -279,8 +392,8 @@ issue_trends_ui <- function(id, tab) {
         radioButtons(ns("question"), question_menu_label(tab), choices = questions_for(issues[1]),
                      width = "100%"),
         tags$hr(),
-        div(class = "filter-row", selectInput(ns("filter_by"), "Filter by",
-                    choices = c("No filter (all voters)" = "none", trend_filters), width = "100%"),
+        div(class = "filter-row", selectInput(ns("filter_by"), filter_by_label,
+                    choices = c("No filter (all voters)" = "none", set_choices(trend_filters)), width = "100%"),
           actionButton(ns("reset"), "Reset", class = "btn-sm btn-outline-secondary filter-reset")),
         conditionalPanel("input.filter_by !== 'none'", ns = ns,
           selectInput(ns("group"), "Group", choices = NULL, width = "100%")),
@@ -328,8 +441,9 @@ issue_trends_ui <- function(id, tab) {
 # ---- Server -------------------------------------------------------------------
 
 # `active` is TRUE while this tab is showing; the link in the address bar
-# only follows this tab then.
-issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
+# only follows this tab then. `open` is a reactive that, when it changes,
+# opens list(issue, q) on this tab (from "Full results" on Question Search).
+issue_trends_server <- function(id, tab, active = reactive(TRUE), open = reactive(NULL)) {
   moduleServer(id, function(input, output, session) {
     tab_issues <- issues_in_tab(tab)
 
@@ -356,6 +470,21 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
       link_read(TRUE)
     }, once = TRUE)
 
+    # Opening a question from another tab: as for a link, the question is
+    # chosen once the issue's question list has caught up.
+    observeEvent(open(), {
+      o <- open()
+      if (!o$issue %in% tab_issues) return()
+      # Back to all voters, as on Questions by Poll.
+      updateSelectInput(session, "filter_by", selected = "none")
+      if (identical(o$issue, input$issue)) {
+        updateRadioButtons(session, "question", selected = o$q)
+      } else {
+        pending$q <- o$q
+        updateSelectInput(session, "issue", selected = o$issue)
+      }
+    })
+
     # A new issue lists its own questions.
     observeEvent(input$issue, {
       ch <- questions_for(input$issue)
@@ -375,7 +504,7 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
         g <- g$group[order(g$group_order)]
         sel <- if (!is.null(pending$g) && pending$g %in% g) pending$g else g[1]
         pending$g <- NULL
-        updateSelectInput(session, "group", label = input$filter_by, choices = g, selected = sel)
+        updateSelectInput(session, "group", label = set_display(input$filter_by), choices = g, selected = sel)
       }
     })
 
@@ -432,7 +561,7 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
            # Lines need at least a few polls; otherwise bars.
            chart = if (nrow(polls) < min_polls_for_lines) "bars" else "lines",
            colors = if (every) ordered_colors(cats) else color_for(cats),
-           label = if (nzchar(filter_by)) sprintf("%s (%s)", group, tolower(filter_by)) else "All voters")
+           label = group_label(filter_by, group))
     })
 
     # One row per poll: number asked and the percent for each answer.
@@ -505,8 +634,15 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
                          cliponaxis = FALSE, textfont = list(size = 13, color = "#1a1a1a"),
                          hovertext = hover, hoverinfo = "text")
         }
-        return(base_layout(p, barmode = "group", bargap = 0.35, bargroupgap = 0.08,
-                           hovermode = "closest", xaxis = poll_axis))
+        b <- plotly_build(base_layout(p, barmode = "group", bargap = 0.35,
+                                      hovermode = "closest", xaxis = poll_axis))
+        # Larger labels need room: the axes make their own margins. bargroupgap
+        # is set after the build, so plotly for R does not warn about it.
+        b$x$layout$bargroupgap <- 0.08
+        b$x$layout$xaxis$automargin <- TRUE
+        b$x$layout$yaxis$automargin <- TRUE
+        b$preRenderHook <- NULL
+        return(scale_bar_fonts(b))
       }
 
       p <- plot_ly()
@@ -516,23 +652,28 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
                      marker = list(symbol = "line-ns-open", size = 8, color = "#b5b6b4",
                                    line = list(width = 1.5, color = "#b5b6b4")))
       brk <- breaks_after(d$wave_code)
+      lab <- list()
       for (cat in ch$cats) {
         y <- d[[cat]]
         shown <- which(!is.na(y))
         labelled <- if (n_polls <= max_all_labels) shown else unique(c(shown[1], shown[length(shown)]))
-        text <- ifelse(seq_len(n_polls) %in% labelled, paste0(y, "%"), "")
         # The first poll's label goes on the left, so it never sits on its line.
-        pos <- ifelse(n_polls > 1 & seq_len(n_polls) == 1, "middle left", "middle right")
+        lab[[cat]] <- data.frame(x = d$field_mid[labelled], y = y[labelled],
+                                 text = paste0(y[labelled], "%"),
+                                 side = ifelse(n_polls > 1 & labelled == 1, "left", "right"))
         p <- add_trace(p, x = with_breaks(d$field_mid, brk, d$field_mid[1]), y = with_breaks(y, brk, NA),
-                       type = "scatter", mode = "lines+markers+text",
+                       type = "scatter", mode = "lines+markers",
                        name = cat, showlegend = FALSE, connectgaps = FALSE,
                        line = list(color = cols[[cat]], width = 2.5),
                        marker = list(color = cols[[cat]], size = 10,
                                      line = list(color = "#ffffff", width = 1.5)),
-                       text = with_breaks(text, brk, ""), textposition = with_breaks(pos, brk, "middle right"),
-                       cliponaxis = FALSE, textfont = list(size = 13, color = "#1a1a1a"),
+                       cliponaxis = FALSE,
                        hovertext = with_breaks(hover, brk, ""), hoverinfo = "text")
       }
+      lab <- do.call(rbind, lab)
+      p <- layout(p, annotations = line_label_annotations(
+        lab$x, lab$y, lab$text, lab$side,
+        gap = line_label_gap(c(-2, 104), 380), lo = 0, hi = 100))
       # An evenly spaced timeline, one gridline per year. It starts a few
       # months before the first poll to leave room for labels.
       base_layout(p, hovermode = "closest",
@@ -546,9 +687,19 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
     output$notes <- renderUI({
       ch <- chosen(); d <- by_poll()
       hidden <- d[rowSums(!is.na(d[ch$cats])) == 0, ]
+      # No one in the group: the poll did not ask about it (for example
+      # children under 18 before August 2023), the question and the group's
+      # question went to different halves of the sample, or its answers are
+      # not used (kids in school in February 2025).
+      none  <- hidden[is.na(hidden$n_asked) | hidden$n_asked == 0, ]
+      small <- hidden[!(is.na(hidden$n_asked) | hidden$n_asked == 0), ]
       notes <- c(
-        if (nrow(hidden)) sprintf("Not shown because fewer than %d people in this group were asked: %s.",
-                                  min_n_shown, list_and(sprintf("%s (%d asked)", hidden$wave_name, hidden$n_asked))),
+        if (nrow(small)) sprintf("Not shown because fewer than %d people in this group were asked: %s.",
+                                 min_n_shown, list_and(sprintf("%s (%d asked)", small$wave_name, small$n_asked))),
+        if (nrow(none)) paste0(sprintf("No results for this group in %s: no one in it was asked this question there.",
+                                       list_and(none$wave_name)),
+                               if ("STLU0013" %in% none$wave_code && identical(ch$filter_by, "Kids in school"))
+                                 " The February 2025 answers about kids in school look wrong, so they are not used." else ""),
         if (!ch$every) ch$q$collapse_note, ch$q$pooled_note, ch$q$partial_note,
         if (ch$chart != "lines") "Polls are in time order; the space between them does not show the time between polls.",
         if (ch$chart == "lines" && any(breaks_after(d$wave_code)))

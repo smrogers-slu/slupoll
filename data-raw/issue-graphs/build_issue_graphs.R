@@ -36,9 +36,10 @@
 #   - Only `skipped` and `not asked` are dropped, found by their value label.
 #   - A point is hidden unless at least 31 unweighted respondents were asked.
 #   - Categories are combined from unrounded shares, then rounded once.
-#   - Groups follow 03 Guides/04 Demographic Groups.md. Party, gender, race and
-#     education come from each poll's file; age, income, community type, region
-#     and ideology from 01 Data/Derived/all-waves-standard-groups.csv, which
+#   - Groups follow 03 Guides/04 Demographic Groups.md. Party, gender, race,
+#     education and children under 18 (child18) come from each poll's file; age,
+#     income, community type, region, ideology, kids in school and physical and
+#     mental health from 01 Data/Derived/all-waves-standard-groups.csv, which
 #     fixes the codes that differ between polls. People who chose "Other" or
 #     "Not sure" for party, or "prefer not to say" for income, are in All voters
 #     but in no group of that filter.
@@ -121,8 +122,18 @@ breakdowns <- list(
   "Community type" = c("Urban", "Suburban", "Rural"),   # order: Aditi, December 3, 2026
   "Region"         = c("Kansas City Metro Area", "St. Louis Metro Area", "Northeast Missouri",
                        "Northwest Missouri", "Southeast Missouri", "Southwest Missouri"),
-  "Ideology"       = c("Liberal", "Moderate", "Conservative")
+  "Ideology"       = c("Liberal", "Moderate", "Conservative"),
+  # The four sets Steve's Questions by Topic and Questions by Poll tabs also
+  # offer, with his group names (Aditi, December 18, 2026).
+  "Kids in school"    = c("Has kids in school", "No kids in school"),
+  "Children under 18" = c("Yes", "No"),
+  "Physical health"   = c("Good", "Fair or Poor"),
+  "Mental health"     = c("Good", "Fair or Poor")
 )
+# Polls whose kids-in-school answers are not used: February 2025 looks wrong
+# (73 percent yes against about 18 elsewhere; guides 04 and 06), and Steve's
+# results file leaves it out too. August 2024 did not ask.
+kids_not_used <- "STLU0013"
 std_groups <- read.csv(file.path(library_dir, "01 Data", "Derived", "all-waves-standard-groups.csv"),
                        stringsAsFactors = FALSE, na.strings = "", colClasses = c(caseid = "character"))
 
@@ -166,6 +177,22 @@ group_members <- function(d, wave_code) {
   for (g in breakdowns$`Community type`) out[[paste0("Community type|", g)]] <- sg$hrsa_label %in% g
   for (g in breakdowns$Region)           out[[paste0("Region|", g)]]         <- sg$mo_region %in% g
   for (g in breakdowns$Ideology)         out[[paste0("Ideology|", g)]]       <- sg$ideology3 %in% g
+  # Kids in school and health: from the standard-groups file (guide 04).
+  kids <- if (wave_code %in% kids_not_used) rep(NA, nrow(d)) else sg$kids_in_school
+  out[["Kids in school|Has kids in school"]] <- kids %in% "Yes"
+  out[["Kids in school|No kids in school"]]  <- kids %in% "No"
+  # Children under 18: the poll's child18 question, asked from August 2023 on.
+  if ("child18" %in% names(d)) {
+    check_codes(d, "child18", c(Yes = 1, No = 2))
+    out[["Children under 18|Yes"]] <- num("child18") %in% 1
+    out[["Children under 18|No"]]  <- num("child18") %in% 2
+  } else {
+    out[["Children under 18|Yes"]] <- out[["Children under 18|No"]] <- rep(FALSE, nrow(d))
+  }
+  out[["Physical health|Good"]]         <- sg$physical_health %in% "Good (Excellent or Good)"
+  out[["Physical health|Fair or Poor"]] <- sg$physical_health %in% "Fair or Poor"
+  out[["Mental health|Good"]]           <- sg$mental_health %in% "Good (Excellent or Good)"
+  out[["Mental health|Fair or Poor"]]   <- sg$mental_health %in% "Fair or Poor"
   expected <- c("All voters", unlist(lapply(names(breakdowns), function(b) paste0(b, "|", breakdowns[[b]]))))
   stopifnot(setequal(names(out), expected))
   as.data.frame(out[expected], check.names = FALSE)

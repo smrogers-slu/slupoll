@@ -2,8 +2,8 @@
 #
 # Five tabs, modeled on the CES apps (CES Files folder), styled with the SLU
 # design system (08 Style), and built to work on phones:
-#   Question Search  a searchable table of every question asked in the poll,
-#                    June 2020 to August 2026 (this file)
+#   Question Search  a searchable table of the questions that have a category
+#                    on Questions by Topic, June 2020 to August 2026 (this file)
 #   Issue Ratings    one graph per question over time, with a demographic
 #                    filter, from R/issue_trends.R, which Shiny loads automatically.
 #   Approval Ratings the same for approval of officeholders, with a menu of
@@ -54,10 +54,33 @@ catalog <- read.csv("data/question_catalog.csv",
   mutate(
     wave_date = as.Date(wave_date),
     # One lowercase string per question that the search box looks through:
-    # question wording, short description and variable name.
-    search_text = tolower(paste(wording, description, variable))
+    # question wording and short description. The question ID is not shown
+    # any more (Aditi, December 18, 2026), so it is not searched either.
+    search_text = tolower(paste(wording, description))
   ) |>
   arrange(desc(wave_date), codebook_row)
+
+# Only questions that have a category on Questions by Topic are searched
+# (Aditi, December 18, 2026): those on a topic button (button-questions.csv)
+# and the ratings listed under a category's Related ratings
+# (related-rating-links.csv). Steve's files name a question "<poll>_<ID>",
+# for example AUG26_POLS001. A question whose parts are separate rows in the
+# catalog is matched by its parts: "_hours" and "_minutes" (FEB25_EDU003),
+# "_m_1" ... (AUG26_POLS064), and each item of a checklist whose whole is
+# "<ID>_all" (AUG24_EDU005_all).
+topic_ids <- unique(c(
+  read.csv("data/button-questions.csv", stringsAsFactors = FALSE, encoding = "UTF-8")$id,
+  read.csv("data/related-rating-links.csv", stringsAsFactors = FALSE, encoding = "UTF-8")$id))
+poll_abbrevs <- read.csv("data/question-directory.csv", stringsAsFactors = FALSE,
+                         encoding = "UTF-8") |> distinct(poll, poll_abbrev)
+has_topic <- function(id) {
+  id %in% topic_ids |
+    sub("_(hours|minutes|m_[0-9]+)$", "", id) %in% topic_ids |
+    paste0(sub("_[0-9]+$", "", id), "_all") %in% topic_ids
+}
+catalog <- catalog |>
+  mutate(topic_id = paste0(poll_abbrevs$poll_abbrev[match(wave_name, poll_abbrevs$poll)], "_", variable)) |>
+  filter(has_topic(topic_id))
 
 # ---- Results chart for each question ----------------------------------------
 
@@ -142,6 +165,42 @@ last_wave  <- waves$wave_name[1]
 # its rows in data/issue_trend_*.csv are no longer used.
 shown_trend_tabs <- setdiff(trend_tabs, "Policy Trends")
 
+# ---- Full Results: each question's own page ----------------------------------
+# The "Full Results" button opens the question's page with every group set
+# (Aditi, December 18, 2026). A question on a topic button opens on Questions
+# by Poll, at its own poll; a related rating with no button opens on Issue
+# Ratings or Approval Ratings. Questions are matched to buttons as in
+# has_topic() above.
+button_members <- read.csv("data/button-questions.csv", stringsAsFactors = FALSE, encoding = "UTF-8")
+topic_button <- function(id, poll) {
+  ids  <- c(id, sub("_(hours|minutes|m_[0-9]+)$", "", id), paste0(sub("_[0-9]+$", "", id), "_all"))
+  keys <- unique(button_members$button_key[button_members$id %in% ids])
+  keys <- keys[keys %in% tp_poll_keys(poll)]
+  if (length(keys)) keys[1] else NA_character_
+}
+# Each poll's question ID(s) in the ratings tabs shown ("POLS001a and POLS001b").
+rating_ids <- trend_polls[trend_polls$issue %in% trend_questions$issue[trend_questions$issue_group %in% shown_trend_tabs], ]
+rating_ids <- do.call(rbind, lapply(seq_len(nrow(rating_ids)), function(i)
+  data.frame(issue = rating_ids$issue[i], series_id = rating_ids$series_id[i], wave_code = rating_ids$wave_code[i],
+             variable = strsplit(rating_ids$question_id[i], " and ", fixed = TRUE)[[1]])))
+# A June 2020 question asked of two halves ("POLS001a and POLS001b") also has
+# a combined row in the catalog ("POLS001"); it opens the same graph.
+halves <- rating_ids[duplicated(rating_ids[c("issue", "series_id", "wave_code")]) |
+                     duplicated(rating_ids[c("issue", "series_id", "wave_code")], fromLast = TRUE), ]
+halves$variable <- sub("[ab]$", "", halves$variable)
+rating_ids <- unique(rbind(rating_ids, halves))
+catalog <- catalog |>
+  mutate(row_key   = paste(wave_code, variable),
+         full_poll = sub("_.*$", "", topic_id),
+         full_key  = mapply(topic_button, topic_id, full_poll, USE.NAMES = FALSE),
+         full_issue  = rating_ids$issue[match(row_key, paste(rating_ids$wave_code, rating_ids$variable))],
+         full_series = rating_ids$series_id[match(row_key, paste(rating_ids$wave_code, rating_ids$variable))],
+         full_link = ifelse(is.na(full_key) & is.na(full_series), "", sprintf(
+           paste0('<button type="button" class="full-res" title="Every group and the results table" ',
+                  'onclick="Shiny.setInputValue(\'full_results\', \'%s\', {priority: \'event\'})">Full Results</button>'),
+           row_key))) |>
+  select(-topic_id)
+
 # ---- Look ------------------------------------------------------------------
 
 # SLU design system colors (tokens/colors.css). Brandon Grotesque is not used
@@ -206,6 +265,10 @@ app_css <- "
            text-decoration: none; color: #003DA5; border: 1px solid #c9d6ec; border-radius: 4px;
            padding: 1px 6px; line-height: 1.4; }
   a.xtab:hover, a.xtab:focus { background: #003DA5; color: #fff; border-color: #003DA5; }
+  button.full-res { font-size: .85rem; font-weight: 600; color: #fff; background: #003DA5;
+                    border: 1px solid #003DA5; border-radius: 4px; padding: 1px 8px; line-height: 1.4;
+                    margin-right: 6px; cursor: pointer; }
+  button.full-res:hover, button.full-res:focus { background: #00244D; border-color: #00244D; }
   .res-note, .res-none { color: #666; font-size: .9rem; }
   .res-note { margin-top: 4px; white-space: normal; }
   @media (max-width: 575.98px) {
@@ -285,15 +348,20 @@ ui <- page_fluid(
   div(class = "container-lg",
    # Question Search, then one tab per group of issues (Issue Ratings, then
    # Policy Trends: Abortion, Guns, Transgender care).
-   do.call(navset_underline, c(list(id = "tab",
+   do.call(navset_underline, c(list(id = "tab", selected = "Question Search",
+    # First tab: a plain link to the poll's home page (Aditi, December 18,
+    # 2026). It opens in a new browser tab so the dashboard stays open.
+    nav_item(tags$a(class = "nav-link", href = "https://www.slu.edu/poll",
+                    target = "_blank", rel = "noopener", "SLU/YouGov Poll Home Page")),
     nav_panel("Question Search",
     p(class = "intro",
-      sprintf("Search the wording of every question asked in the poll, %s to %s.",
+      sprintf("Search the wording of questions asked on the SLU/YouGov Poll, %s to %s.",
               first_wave, last_wave)),
     p(class = "intro",
-      "Type one or more words. A question is shown if it contains all of them, in its wording,",
-      "its short description or its question ID. Tap the arrow beside a poll to see",
+      "Type one or more words. A question is shown if it contains all of them, in its wording",
+      "or its short description. Tap the arrow beside a poll to see",
       "a chart of the results, the answer options and the margin of error.",
+      "Full Results opens the question's own page, with every group and a table of results.",
       "The PDF link opens that poll's crosstabs on the poll website; not every",
       "question is in them."),
 
@@ -302,7 +370,7 @@ ui <- page_fluid(
         layout_columns(
           col_widths = breakpoints(sm = 12, md = c(8, 4)),
           textInput("search_terms", "Search questions",
-                    placeholder = "Try: abortion, taxes, POLS029",
+                    placeholder = "Try: abortion, taxes, Medicaid",
                     width = "100%"),
           selectizeInput("waves", "Poll", choices = wave_choices, multiple = TRUE,
                          width = "100%",
@@ -312,13 +380,9 @@ ui <- page_fluid(
         div(class = "result-count", textOutput("result_count", inline = TRUE)),
         DTOutput("results")
       )
-    ),
-
-    tags$footer(class = "app-footer",
-      "Question wording comes from the poll's Master Codebook (August 2026 update).",
-      "Question IDs are assigned fresh in each poll, so the same ID in two polls",
-      "is not necessarily the same question."
     )
+    # (The footer about the Master Codebook and question IDs was removed at
+    # Aditi's request, December 18, 2026.)
     )),
     lapply(seq_along(shown_trend_tabs), function(i)
       nav_panel(shown_trend_tabs[i], issue_trends_ui(paste0("trends", i), shown_trend_tabs[i]))),
@@ -344,14 +408,30 @@ server <- function(input, output, session) {
     if (identical(link_tab, "Policy Trends")) link_tab <- "Questions by Topic"
     if (!is.null(link_tab)) nav_select("tab", link_tab)
   }, once = TRUE)
+  # "Full Results" on Question Search opens a question on another tab.
+  open_rating <- reactiveVal(NULL)
+  open_poll   <- reactiveVal(NULL)
   lapply(seq_along(shown_trend_tabs), function(i) {
     issue_trends_server(paste0("trends", i), shown_trend_tabs[i],
-                        active = reactive(identical(input$tab, shown_trend_tabs[i])))
+                        active = reactive(identical(input$tab, shown_trend_tabs[i])),
+                        open = open_rating)
   })
   open_topic <- reactiveVal(NULL)
   topics <- topics_server("topics", active = reactive(identical(input$tab, "Questions by Topic")),
                           open = open_topic)
-  polls <- polls_server("polls", active = reactive(identical(input$tab, "Questions by Poll")))
+  polls <- polls_server("polls", active = reactive(identical(input$tab, "Questions by Poll")),
+                        open = open_poll)
+  observeEvent(input$full_results, {
+    r <- catalog[catalog$row_key == input$full_results, ]
+    req(nrow(r) == 1)
+    if (!is.na(r$full_key)) {
+      open_poll(list(poll = r$full_poll, key = r$full_key, at = Sys.time()))
+      nav_select("tab", "Questions by Poll")
+    } else if (!is.na(r$full_series)) {
+      open_rating(list(issue = r$full_issue, q = r$full_series, at = Sys.time()))
+      nav_select("tab", trend_questions$issue_group[match(r$full_issue, trend_questions$issue)])
+    }
+  })
   # "See this question across polls" on Questions by Poll opens the same
   # question, with the same group set, on Questions by Topic.
   observeEvent(polls$across(), {
@@ -403,15 +483,16 @@ server <- function(input, output, session) {
   output$results <- renderDT({
     d <- filtered() |>
       transmute(
-        # "Poll" is the wave name; "Question ID" is the variable name in that wave.
+        # "Poll" is the wave name. The Question ID column was removed (Aditi,
+        # December 18, 2026).
         `Poll` = htmlEscape(wave_name),
-        `Question ID` = htmlEscape(variable),
         `Question` = htmlEscape(wording),
         `Short description` = htmlEscape(description),
-        `Crosstabs` = crosstab_link,
+        # Full Results, then the crosstabs PDF.
+        `Results` = paste0(full_link, crosstab_link),
         # Repeated in the drop-down so the whole wording sits with its results.
         `Full question` = htmlEscape(wording),
-        `Results` = chart,
+        `Chart` = chart,
         `Answer options` = htmlEscape(coalesce(answer_options, "")),
         `Margin of error` = ifelse(is.na(moe), "Not listed",
                                    sprintf("plus or minus %s points", moe)),
@@ -431,18 +512,16 @@ server <- function(input, output, session) {
         ordering = FALSE,      # keep newest-first order
         responsive = list(details = list(type = "column", target = 0)),
         columnDefs = list(
-          # Column numbers start at 0: Poll, Question ID, Question,
-          # Short description, Crosstabs, then the drop-down only: Full
-          # question, Results, Answer options, Margin of error, Published graph.
+          # Column numbers start at 0: Poll, Question, Short description,
+          # Results (Full Results and PDF), then the drop-down only: Full
+          # question, Chart, Answer options, Margin of error, Published graph.
           list(className = "dtr-control", orderable = FALSE, targets = 0),
-          list(className = "qid", targets = 1),
-          list(className = "xtab-cell", targets = 4),
-          # On a narrow screen keep Poll and Question first, then Question ID
-          # and Crosstabs.
-          list(responsivePriority = 1, targets = c(0, 2)),
-          list(responsivePriority = 2, targets = c(1, 4)),
-          list(className = "desktop", targets = 3),
-          list(className = "none", targets = c(5, 6, 7, 8, 9))
+          list(className = "xtab-cell", targets = 3),
+          # On a narrow screen keep Poll and Question first, then Results.
+          list(responsivePriority = 1, targets = c(0, 1)),
+          list(responsivePriority = 2, targets = 3),
+          list(className = "desktop", targets = 2),
+          list(className = "none", targets = c(4, 5, 6, 7, 8))
         ),
         language = list(
           info = "_START_ to _END_ of _TOTAL_",

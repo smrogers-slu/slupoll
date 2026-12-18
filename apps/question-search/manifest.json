@@ -2049,7 +2049,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "517aa4431f25c1a598bae78f68b75d9e"
+      "checksum": "788dcc4d84fd9595a2169bf076381c82"
     },
     "data/button-questions.csv": {
       "checksum": "e935526afbb7dcf6239f37339165eb7b"
@@ -2064,16 +2064,16 @@
       "checksum": "8d244ff64f0e9397bb3644b77c5c99c5"
     },
     "data/issue_trend_groups.csv": {
-      "checksum": "2d5cb22efec53fbcc37a5d3ccbda3361"
+      "checksum": "c573f2c09ae193eeec58783c7e3646e8"
     },
     "data/issue_trend_polls.csv": {
-      "checksum": "93316b972cec382e9a6e97000de37280"
+      "checksum": "00b5484750e21dc50db7e9e8dd6ec7e5"
     },
     "data/issue_trend_questions.csv": {
-      "checksum": "2684197f7506106ca5e6fb1508114c4b"
+      "checksum": "46f733e7b76493902ca04435531fde64"
     },
     "data/issue_trend_results.csv": {
-      "checksum": "15c7a7ccc09306589abefd9abb722bfa"
+      "checksum": "852585d6f6d29e1e3b1ec120cc698046"
     },
     "data/poll_dates.csv": {
       "checksum": "0b1f118d6007082ffc47e53295eb449b"
@@ -2100,10 +2100,10 @@
       "checksum": "090b9cc6a69da0b1b544dd05d3db776c"
     },
     "R/issue_trends.R": {
-      "checksum": "8974adab29c3dd4a1ba63c136e9bf3f5"
+      "checksum": "cc2b8e4a33aa233d91463dd3f1b12f70"
     },
     "R/topics.R": {
-      "checksum": "fb1f1189aadb51870350d85080e2214a"
+      "checksum": "3cfadfedb71c83859f08f0ea49e43cf1"
     }
   },
   "users": null
