@@ -1,5 +1,5 @@
-# Trend tabs (Issue Ratings, Policy Trends): one graph per question over time,
-# by issue, with a one-at-a-time demographic filter.
+# Trend tabs (Issue Ratings, Approval Ratings, Policy Trends): one graph per
+# question over time, by issue, with a one-at-a-time demographic filter.
 #
 # Shiny loads every file in this R/ folder automatically before app.R runs.
 # Each issue belongs to one tab (its issue_group, set in
@@ -57,6 +57,45 @@ trend_tab_for_link <- function(hash) {
 }
 trend_filters <- unique(trend_groups$filter)
 min_n_shown   <- 31
+
+# Tabs whose "Results and margins of error by poll" section is a table of
+# every answer by poll, with no Numbers section (Issue Ratings, December 3,
+# 2026; Approval Ratings, December 18, 2026).
+ratings_tabs <- c("Issue Ratings", "Approval Ratings")
+# The menu above the questions, and the questions' own label. On Approval
+# Ratings the menu chooses current or past officeholders and each question is
+# an office (Aditi, December 18, 2026).
+issue_menu_label    <- function(tab) if (tab == "Approval Ratings") "Officeholders" else "Issue"
+question_menu_label <- function(tab) if (tab == "Approval Ratings") "Office" else "Question"
+
+# A line is broken where a question went unasked for two or more polls in a
+# row (for example President Trump, not asked from July 2021 to August 2024),
+# so it does not run across years with no results. One missed poll is
+# bridged, as before.
+max_polls_bridged <- 1
+# For each poll in `waves` (in time order): TRUE when the line breaks after it.
+breaks_after <- function(waves) {
+  idx <- match(waves, poll_dates$wave_code[order(poll_dates$field_mid)])
+  c(diff(idx) - 1 > max_polls_bridged, FALSE)
+}
+# The polls not asked inside each break, for the note under the graph.
+break_spans <- function(waves) {
+  all_w <- poll_dates[order(poll_dates$field_mid), ]
+  idx <- match(waves, all_w$wave_code)
+  at <- which(breaks_after(waves))
+  vapply(at, function(i) {
+    miss <- all_w$wave_name[(idx[i] + 1):(idx[i + 1] - 1)]
+    paste(miss[1], "to", miss[length(miss)])
+  }, "")
+}
+# Put an empty point after each break, which plotly leaves as a gap.
+# (Indexing keeps dates as dates.)
+with_breaks <- function(x, brk, fill) {
+  idx <- unlist(lapply(seq_along(x), function(i) if (brk[i]) c(i, NA) else i))
+  out <- x[idx]
+  out[is.na(idx)] <- fill
+  out
+}
 
 # Design-system colors, in answer order; "Not sure" is always gray.
 # Never red and never orange (05 Analysis Conventions, section 8).
@@ -221,13 +260,14 @@ issue_trends_ui <- function(id, tab) {
   ns <- NS(id)
   issues <- issues_in_tab(tab)
   # With one issue in the tab there is nothing to choose, so the menu is hidden.
-  issue_menu <- selectInput(ns("issue"), "Issue", choices = issues, width = "100%")
+  issue_menu <- selectInput(ns("issue"), issue_menu_label(tab), choices = issues, width = "100%")
   if (length(issues) == 1) issue_menu <- div(style = "display:none", issue_menu)
   tagList(
     # The copy-link script, added once to the page however many tabs use it.
     singleton(tags$head(tags$script(HTML(copy_link_js)))),
     p(class = "intro",
-      if (length(issues) > 1) "Choose an issue and a question," else "Choose a question,",
+      if (tab == "Approval Ratings") "Choose current or past officeholders and an office,"
+      else if (length(issues) > 1) "Choose an issue and a question," else "Choose a question,",
       "and filter by one group at a time if you like.",
       "Dots sit at the middle of the dates each poll was in the field, on an evenly spaced",
       "timeline, so the gaps between dots show the real time between polls.",
@@ -236,7 +276,7 @@ issue_trends_ui <- function(id, tab) {
       col_widths = breakpoints(sm = 12, lg = c(4, 8)),
       card(class = "trend-controls", card_body(
         issue_menu,
-        radioButtons(ns("question"), "Question", choices = questions_for(issues[1]),
+        radioButtons(ns("question"), question_menu_label(tab), choices = questions_for(issues[1]),
                      width = "100%"),
         tags$hr(),
         div(class = "filter-row", selectInput(ns("filter_by"), "Filter by",
@@ -262,14 +302,14 @@ issue_trends_ui <- function(id, tab) {
         plotlyOutput(ns("plot"), height = "380px"),
         uiOutput(ns("notes")),
         tags$details(class = "trend-details",
-          tags$summary(if (tab == "Issue Ratings") "Results and margins of error by poll"
+          tags$summary(if (tab %in% ratings_tabs) "Results and margins of error by poll"
                        else "Margins of error by poll"),
           uiOutput(ns("wording"))),
-        # Issue Ratings already has a table of every answer by poll in the
-        # section above, so it has no Numbers section (Aditi, December 3, 2026).
-        # Policy Trends keeps it: it is the only place its exact numbers are
-        # written out, for anyone who cannot hover over the graph.
-        if (tab != "Issue Ratings")
+        # Issue Ratings and Approval Ratings already have a table of every
+        # answer by poll in the section above, so they have no Numbers section
+        # (Aditi, December 3, 2026). Policy Trends keeps it: it is the only place
+        # its exact numbers are written out, for anyone who cannot hover over the graph.
+        if (!tab %in% ratings_tabs)
           tags$details(class = "trend-details",
             tags$summary("Numbers"),
             tableOutput(ns("numbers")))
@@ -475,6 +515,7 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
                      type = "scatter", mode = "markers", hoverinfo = "skip", showlegend = FALSE,
                      marker = list(symbol = "line-ns-open", size = 8, color = "#b5b6b4",
                                    line = list(width = 1.5, color = "#b5b6b4")))
+      brk <- breaks_after(d$wave_code)
       for (cat in ch$cats) {
         y <- d[[cat]]
         shown <- which(!is.na(y))
@@ -482,14 +523,15 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
         text <- ifelse(seq_len(n_polls) %in% labelled, paste0(y, "%"), "")
         # The first poll's label goes on the left, so it never sits on its line.
         pos <- ifelse(n_polls > 1 & seq_len(n_polls) == 1, "middle left", "middle right")
-        p <- add_trace(p, x = d$field_mid, y = y, type = "scatter", mode = "lines+markers+text",
+        p <- add_trace(p, x = with_breaks(d$field_mid, brk, d$field_mid[1]), y = with_breaks(y, brk, NA),
+                       type = "scatter", mode = "lines+markers+text",
                        name = cat, showlegend = FALSE, connectgaps = FALSE,
                        line = list(color = cols[[cat]], width = 2.5),
                        marker = list(color = cols[[cat]], size = 10,
                                      line = list(color = "#ffffff", width = 1.5)),
-                       text = text, textposition = pos, cliponaxis = FALSE,
-                       textfont = list(size = 13, color = "#1a1a1a"),
-                       hovertext = hover, hoverinfo = "text")
+                       text = with_breaks(text, brk, ""), textposition = with_breaks(pos, brk, "middle right"),
+                       cliponaxis = FALSE, textfont = list(size = 13, color = "#1a1a1a"),
+                       hovertext = with_breaks(hover, brk, ""), hoverinfo = "text")
       }
       # An evenly spaced timeline, one gridline per year. It starts a few
       # months before the first poll to leave room for labels.
@@ -508,14 +550,16 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
         if (nrow(hidden)) sprintf("Not shown because fewer than %d people in this group were asked: %s.",
                                   min_n_shown, list_and(sprintf("%s (%d asked)", hidden$wave_name, hidden$n_asked))),
         if (!ch$every) ch$q$collapse_note, ch$q$pooled_note, ch$q$partial_note,
-        if (ch$chart != "lines") "Polls are in time order; the space between them does not show the time between polls.")
+        if (ch$chart != "lines") "Polls are in time order; the space between them does not show the time between polls.",
+        if (ch$chart == "lines" && any(breaks_after(d$wave_code)))
+          paste0("The line is broken where this question was not asked: ", list_and(break_spans(d$wave_code)), "."))
       notes <- notes[!is.na(notes) & nzchar(notes)]
       tagList(lapply(notes, function(n) p(class = "trend-note", n)))
     })
 
     output$wording <- renderUI({
       ch <- chosen()
-      if (tab == "Issue Ratings") return(ratings_table(ch))
+      if (tab %in% ratings_tabs) return(ratings_table(ch))
       tagList(
         tags$ul(class = "trend-moe", lapply(seq_len(nrow(ch$polls)), function(i) {
           tags$li(tags$b(paste0(ch$polls$wave_name[i], ": ")), ch$polls$moe_text[i], " ",

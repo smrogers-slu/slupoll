@@ -253,6 +253,16 @@ for (i in seq_len(nrow(series))) {
 results <- bind_rows(results) |> left_join(polls, by = "wave_code")
 raw     <- bind_rows(raw)
 
+# The same answer can be spelled with different capitals in different polls
+# ("Strongly Approve" in June 2020, "Strongly approve" later). Every poll uses
+# the latest poll's spelling, so the graph matches them up.
+latest_label <- results |> mutate(k = key(category)) |>
+  group_by(series_id, view, k) |>
+  summarise(label = category[which.max(field_mid)], .groups = "drop")
+results <- results |> mutate(k = key(category)) |>
+  left_join(latest_label, by = c("series_id", "view", "k")) |>
+  mutate(category = label) |> select(-k, -label)
+
 # Every series must use the same answer categories in every poll.
 cats <- results |> distinct(series_id, view, wave_code, category) |>
   group_by(series_id, view, wave_code) |>

@@ -1,11 +1,13 @@
 # Poll Dashboard
 #
-# Three tabs, modeled on the CES apps (CES Files folder), styled with the SLU
+# Five tabs, modeled on the CES apps (CES Files folder), styled with the SLU
 # design system (08 Style), and built to work on phones:
 #   Question Search  a searchable table of every question asked in the poll,
 #                    June 2020 to August 2026 (this file)
 #   Issue Ratings    one graph per question over time, with a demographic
 #                    filter, from R/issue_trends.R, which Shiny loads automatically.
+#   Approval Ratings the same for approval of officeholders, with a menu of
+#                    current and past officeholders (R/issue_trends.R).
 #   Questions by Topic  every reported question by Category, Topic and
 #                    Question, from Steve's navigation and results files
 #                    (R/topics.R). It replaces the Policy Trends tab.
@@ -27,7 +29,7 @@
 #   published_graphs.csv        questions that have a published graph
 #   crosstab_links.csv          each poll's crosstabs PDF on the poll website
 #                               (both from build_published_graphs.R)
-#   issue_trend_*.csv, poll_dates.csv   the Issue Ratings and Policy Trends tabs
+#   issue_trend_*.csv, poll_dates.csv   the Issue Ratings and Approval Ratings tabs
 #                               (issue-graphs/build_all_issue_graphs.R)
 #
 # Run locally from the repo root:  shiny::runApp("apps/question-search")

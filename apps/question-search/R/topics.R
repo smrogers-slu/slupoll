@@ -749,13 +749,14 @@ tp_filter_row <- function(ns) tagList(
 
 # The right-hand card, the same on both tabs.
 tp_graph_card <- function(ns) card(class = "trend-graph", card_body(
-  # Her copy-link icon (from issue_trends_ui()): it copies the address bar,
-  # which always holds a link to the current view.
+  # Her copy-link icon (from issue_trends_ui()): it copies a link to the
+  # current view, leaving out Posit's temporary "/_w_<id>/" part, and shows
+  # the link in a box if the browser blocks the clipboard (copy_link_js in
+  # R/issue_trends.R; singleton() adds the script to the page only once).
+  singleton(tags$head(tags$script(HTML(copy_link_js)))),
   tags$button(type = "button", class = "btn trend-copy",
     title = "Copy a link to this graph", `aria-label` = "Copy a link to this graph",
-    onclick = paste0("var b=this; navigator.clipboard.writeText(location.href).then(",
-                     "function(){b.classList.add('copied');",
-                     "setTimeout(function(){b.classList.remove('copied');},2000);});"),
+    onclick = "copyTrendLink(this)",
     HTML(link_icon), span(class = "trend-copied", "Copied")),
   uiOutput(ns("header")),
   conditionalPanel("output.has_switch", ns = ns,
