@@ -239,8 +239,9 @@ issue_trends_ui <- function(id, tab) {
         radioButtons(ns("question"), "Question", choices = questions_for(issues[1]),
                      width = "100%"),
         tags$hr(),
-        selectInput(ns("filter_by"), "Filter by",
+        div(class = "filter-row", selectInput(ns("filter_by"), "Filter by",
                     choices = c("No filter (all voters)" = "none", trend_filters), width = "100%"),
+          actionButton(ns("reset"), "Reset", class = "btn-sm btn-outline-secondary filter-reset")),
         conditionalPanel("input.filter_by !== 'none'", ns = ns,
           selectInput(ns("group"), "Group", choices = NULL, width = "100%")),
         p(class = "trend-hint",
@@ -322,6 +323,10 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE)) {
       pending$q <- NULL
       updateRadioButtons(session, "question", choices = ch, selected = sel)
     }, ignoreInit = TRUE)
+
+    # Reset (beside Filter by): all voters and the combined view (Steve, D36).
+    observeEvent(input$reset, { updateSelectInput(session, "filter_by", selected = "none")
+                                updateRadioButtons(session, "view", selected = "summary") })
 
     # A new filter lists its own groups, labeled with the filter's name.
     observeEvent(input$filter_by, {

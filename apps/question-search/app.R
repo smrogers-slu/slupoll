@@ -5,9 +5,12 @@
 #   Question Search  a searchable table of every question asked in the poll,
 #                    June 2020 to August 2026 (this file)
 #   Issue Ratings    one graph per question over time, with a demographic
-#   Policy Trends    filter; Policy Trends has an Issue menu (Abortion, Guns,
-#                    Transgender care). Both come from R/issue_trends.R, which
-#                    Shiny loads automatically.
+#                    filter, from R/issue_trends.R, which Shiny loads automatically.
+#   Questions by Topic  every reported question by Category, Topic and
+#                    Question, from Steve's navigation and results files
+#                    (R/topics.R). It replaces the Policy Trends tab.
+#   Questions by Poll   the same questions by Poll, Category and Question; a
+#                    page shows that poll only (R/topics.R).
 #
 # The folder is still called question-search so the published link keeps working.
 #
@@ -132,6 +135,10 @@ wave_choices <- setNames(waves$wave_code, waves$wave_name)
 
 first_wave <- waves$wave_name[nrow(waves)]
 last_wave  <- waves$wave_name[1]
+
+# The trend tabs shown. Policy Trends is replaced by Questions by Topic (R/topics.R);
+# its rows in data/issue_trend_*.csv are no longer used.
+shown_trend_tabs <- setdiff(trend_tabs, "Policy Trends")
 
 # ---- Look ------------------------------------------------------------------
 
@@ -311,8 +318,11 @@ ui <- page_fluid(
       "is not necessarily the same question."
     )
     )),
-    lapply(seq_along(trend_tabs), function(i)
-      nav_panel(trend_tabs[i], issue_trends_ui(paste0("trends", i), trend_tabs[i])))
+    lapply(seq_along(shown_trend_tabs), function(i)
+      nav_panel(shown_trend_tabs[i], issue_trends_ui(paste0("trends", i), shown_trend_tabs[i]))),
+    # Questions by Topic (R/topics.R) takes the place of Policy Trends (DECISIONS D17, D36).
+    list(nav_panel("Questions by Topic", topics_ui("topics")),
+         nav_panel("Questions by Poll", polls_ui("polls")))
    ))
   )
 )
@@ -321,14 +331,37 @@ ui <- page_fluid(
 
 server <- function(input, output, session) {
 
-  # A link to a trend graph (it has "#issue=" in it) opens that issue's tab.
+  # A link to a trend graph (it has "#issue=" in it) opens that issue's tab; a
+  # link to a topic page ("#topic=") opens Questions by Topic, and to a poll
+  # page ("#poll=") Questions by Poll. Old Policy Trends links (Abortion, Guns,
+  # Transgender care) open Questions by Topic at its first page.
   observeEvent(session$clientData$url_hash, {
-    link_tab <- trend_tab_for_link(session$clientData$url_hash)
+    hash <- session$clientData$url_hash
+    link_tab <- if (!is.null(read_poll_link(hash))) "Questions by Poll"
+                else if (!is.null(read_topic_link(hash))) "Questions by Topic" else trend_tab_for_link(hash)
+    if (identical(link_tab, "Policy Trends")) link_tab <- "Questions by Topic"
     if (!is.null(link_tab)) nav_select("tab", link_tab)
   }, once = TRUE)
-  lapply(seq_along(trend_tabs), function(i) {
-    issue_trends_server(paste0("trends", i), trend_tabs[i],
-                        active = reactive(identical(input$tab, trend_tabs[i])))
+  lapply(seq_along(shown_trend_tabs), function(i) {
+    issue_trends_server(paste0("trends", i), shown_trend_tabs[i],
+                        active = reactive(identical(input$tab, shown_trend_tabs[i])))
+  })
+  open_topic <- reactiveVal(NULL)
+  topics <- topics_server("topics", active = reactive(identical(input$tab, "Questions by Topic")),
+                          open = open_topic)
+  polls <- polls_server("polls", active = reactive(identical(input$tab, "Questions by Poll")))
+  # "See this question across polls" on Questions by Poll opens the same
+  # question, with the same group set, on Questions by Topic.
+  observeEvent(polls$across(), {
+    open_topic(c(polls$across(), list(at = Sys.time())))
+    nav_select("tab", "Questions by Topic")
+  })
+  rating_click <- topics$rating
+  # A related-rating link on Questions by Topic opens that question on Issue Ratings.
+  observeEvent(rating_click(), {
+    i <- match("Issue Ratings", shown_trend_tabs)
+    nav_select("tab", "Issue Ratings")
+    updateRadioButtons(session, paste0("trends", i, "-question"), selected = rating_click())
   })
   # On the Question Search tab the address bar goes back to the plain link.
   observeEvent(input$tab, {
