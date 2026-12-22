@@ -249,7 +249,9 @@ function slupollScaleBarFonts(el) {
   var apply = function () {
     var w = el.clientWidth;
     if (!w || !window.Plotly || !el.data) return;
-    var s = Math.max(%d, Math.min(%d, Math.round(w / %d)));
+    // The text size switch (app.R) scales these: 1 for Large.
+    var k = window.slupollBarScale ? window.slupollBarScale() : 1;
+    var s = Math.round(k * Math.max(%d, Math.min(%d, w / %d)));
     if (el._slupollFont === s) return;
     el._slupollFont = s;
     var bars = [];
@@ -260,7 +262,7 @@ function slupollScaleBarFonts(el) {
     if (xa && xa._length && xa._categories && xa._categories.length && bars.length) {
       var group = xa._length / xa._categories.length * (1 - (fl.bargap || 0));
       var bar = group / bars.length * (1 - (fl.bargroupgap || 0));
-      t = Math.max(11, Math.min(s, Math.floor(bar / 1.7)));
+      t = Math.max(Math.round(11 * k), Math.min(s, Math.floor(bar / 1.7)));
     }
     if (bars.length) Plotly.restyle(el, {'textfont.size': t}, bars);
     // uniformtext: every number on a bar the same size (plotly would otherwise
@@ -269,6 +271,7 @@ function slupollScaleBarFonts(el) {
                          'margin.t': Math.round(s * 1.3),
                          'uniformtext.minsize': t, 'uniformtext.mode': 'show'});
   };
+  el._slupollApply = apply;
   apply();
   if (window.ResizeObserver) new ResizeObserver(apply).observe(el);
 }", bar_font_min, bar_font_max, bar_font_divisor)
@@ -675,11 +678,22 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE), open = reactiv
         lab$x, lab$y, lab$text, lab$side,
         gap = line_label_gap(c(-2, 104), 380), lo = 0, hi = 100))
       # An evenly spaced timeline, one gridline per year. It starts a few
-      # months before the first poll to leave room for labels.
+      # months before the first poll to leave room for labels. On Approval
+      # Ratings it spans the question's own polls instead, from the year
+      # before its first poll to the year after its last (Aditi, December 22,
+      # 2026): Governor Kehoe, asked 2025 to 2026, runs 2024 to 2027.
+      if (tab == "Approval Ratings") {
+        yrs <- as.integer(format(range(d$field_mid), "%Y")) + c(-1L, 1L)
+        x_range <- sprintf("%d-01-01", yrs)
+        tick_yrs <- yrs[1]:yrs[2]
+      } else {
+        x_range <- c("2019-07-01", "2027-01-01")
+        tick_yrs <- 2020:2026
+      }
       base_layout(p, hovermode = "closest",
-        xaxis = list(type = "date", range = c("2019-07-01", "2027-01-01"),
-                     tickmode = "array", tickvals = paste0(2020:2026, "-01-01"),
-                     ticktext = as.character(2020:2026), ticklabelmode = "period",
+        xaxis = list(type = "date", range = x_range,
+                     tickmode = "array", tickvals = paste0(tick_yrs, "-01-01"),
+                     ticktext = as.character(tick_yrs), ticklabelmode = "period",
                      showgrid = TRUE, gridcolor = "#eeeeee",
                      zeroline = FALSE, fixedrange = TRUE, title = ""))
     })

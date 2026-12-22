@@ -131,6 +131,10 @@ charts <- bind_rows(option_charts, number_charts)
 pdf_icon <- paste0(
   '<svg aria-hidden="true" width="13" height="15" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.4">',
   '<path d="M1.5 1h6.5l3.5 3.5v9.5h-10z"/><path d="M8 1v3.5h3.5"/></svg>')
+# The "Graph" button's icon: a small bar graph, drawn like the PDF icon.
+graph_icon <- paste0(
+  '<svg aria-hidden="true" width="14" height="15" viewBox="0 0 14 15" fill="none" stroke="currentColor" stroke-width="1.4">',
+  '<path d="M1 1v13h12"/><path d="M4 11.5v-4M7.5 11.5v-8M11 11.5v-6"/></svg>')
 
 catalog <- catalog |>
   left_join(charts, by = c("wave_code", "variable")) |>
@@ -163,10 +167,12 @@ last_wave  <- waves$wave_name[1]
 
 # The trend tabs shown. Policy Trends is replaced by Questions by Topic (R/topics.R);
 # its rows in data/issue_trend_*.csv are no longer used.
+# Approval Ratings comes before Issue Ratings (Aditi, December 22, 2026).
 shown_trend_tabs <- setdiff(trend_tabs, "Policy Trends")
+shown_trend_tabs <- shown_trend_tabs[order(shown_trend_tabs != "Approval Ratings")]
 
-# ---- Full Results: each question's own page ----------------------------------
-# The "Full Results" button opens the question's page with every group set
+# ---- Graph button: each question's own page ------------------------------------
+# The "Graph" button (first called "Full Results") opens the question's page with every group set
 # (Aditi, December 18, 2026). A question on a topic button opens on Questions
 # by Poll, at its own poll; a related rating with no button opens on Issue
 # Ratings or Approval Ratings. Questions are matched to buttons as in
@@ -196,9 +202,10 @@ catalog <- catalog |>
          full_issue  = rating_ids$issue[match(row_key, paste(rating_ids$wave_code, rating_ids$variable))],
          full_series = rating_ids$series_id[match(row_key, paste(rating_ids$wave_code, rating_ids$variable))],
          full_link = ifelse(is.na(full_key) & is.na(full_series), "", sprintf(
-           paste0('<button type="button" class="full-res" title="Every group and the results table" ',
-                  'onclick="Shiny.setInputValue(\'full_results\', \'%s\', {priority: \'event\'})">Full Results</button>'),
-           row_key))) |>
+           paste0('<button type="button" class="xtab full-res" title="Graph of every group, and the results table" ',
+                  'aria-label="Graph of every group, and the results table" ',
+                  'onclick="Shiny.setInputValue(\'full_results\', \'%s\', {priority: \'event\'})">%s<span>Graph</span></button>'),
+           row_key, graph_icon))) |>
   select(-topic_id)
 
 # ---- Look ------------------------------------------------------------------
@@ -261,14 +268,14 @@ app_css <- "
   .res-pct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .res-num span { margin-left: 1.25rem; }
   table.dataTable td.xtab-cell { white-space: nowrap; }
-  a.xtab { display: inline-flex; align-items: center; gap: 3px; font-size: .85rem; font-weight: 600;
+  .xtab { display: inline-flex; align-items: center; gap: 3px; font-size: .85rem; font-weight: 600;
            text-decoration: none; color: #003DA5; border: 1px solid #c9d6ec; border-radius: 4px;
            padding: 1px 6px; line-height: 1.4; }
-  a.xtab:hover, a.xtab:focus { background: #003DA5; color: #fff; border-color: #003DA5; }
-  button.full-res { font-size: .85rem; font-weight: 600; color: #fff; background: #003DA5;
-                    border: 1px solid #003DA5; border-radius: 4px; padding: 1px 8px; line-height: 1.4;
-                    margin-right: 6px; cursor: pointer; }
-  button.full-res:hover, button.full-res:focus { background: #00244D; border-color: #00244D; }
+  .xtab:hover, .xtab:focus { background: #003DA5; color: #fff; border-color: #003DA5; }
+  /* The Graph button looks exactly like the PDF link beside it. */
+  button.full-res { background: #fff; font-family: inherit; margin: 0 6px 0 0; cursor: pointer;
+                    vertical-align: middle; }
+  a.xtab { vertical-align: middle; }
   .res-note, .res-none { color: #666; font-size: .9rem; }
   .res-note { margin-top: 4px; white-space: normal; }
   @media (max-width: 575.98px) {
@@ -326,7 +333,61 @@ app_css <- "
     .app-header h1 { font-size: 1.1rem; }
     table.dataTable td { font-size: .95rem; }
   }
+  /* Text size switch (Aditi, December 22, 2026). Large is the size the page
+     had before. The page's text is set in rem, so the root size scales it all;
+     bar graph labels follow too (text_size_js). The root sizes are added from
+     text_sizes below. Line graphs do not change. */
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .text-size { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .text-size-label { color: #555; font-size: .85rem; }
+  .text-size .btn-group .btn { font-size: .85rem; padding: 2px 10px; line-height: 1.4;
+                               color: #003DA5; background: #fff; border-color: #c9d6ec; }
+  .text-size .btn-group .btn:hover { background: #eef3fb; }
+  .text-size .btn-group .btn.active { color: #fff; background: #003DA5; border-color: #003DA5; }
 "
+
+# ---- Text size switch -------------------------------------------------------
+# Compact, Regular or Large (Aditi, December 22, 2026; Large is the size the
+# page had before). The choice is kept in this browser (localStorage), set on
+# <html> before the page draws, and needs nothing from the server.
+# text_sizes: the page's root size and the bar graph label scale for each.
+text_sizes <- list(compact = list(label = "Compact", root = 0.85,  bars = 0.65),
+                   regular = list(label = "Regular", root = 0.925, bars = 0.8),
+                   large   = list(label = "Large",   root = 1,     bars = 1))
+text_size_js <- sprintf("
+(function () {
+  var bars = %s, size = 'large';
+  try { var v = localStorage.getItem('slupollTextSize'); if (bars[v]) size = v; } catch (e) {}
+  document.documentElement.setAttribute('data-text-size', size);
+  // Bar graph labels: slupollScaleBarFonts() (R/issue_trends.R) asks for this.
+  window.slupollBarScale = function () {
+    return bars[document.documentElement.getAttribute('data-text-size')] || 1;
+  };
+  window.slupollSetTextSize = function (v) {
+    if (!bars[v]) return;
+    document.documentElement.setAttribute('data-text-size', v);
+    try { localStorage.setItem('slupollTextSize', v); } catch (e) {}
+    document.querySelectorAll('.text-size .btn').forEach(function (b) {
+      var on = b.getAttribute('data-size') === v;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.js-plotly-plot').forEach(function (el) {
+      if (el._slupollApply) { el._slupollFont = null; el._slupollApply(); }
+    });
+    window.dispatchEvent(new Event('resize'));   // tables and menus re-measure
+  };
+  document.addEventListener('DOMContentLoaded', function () { window.slupollSetTextSize(size); });
+})();", paste0("{", paste(sprintf("%s: %s", names(text_sizes), sapply(text_sizes, `[[`, "bars")),
+                         collapse = ", "), "}"))
+app_css <- paste0(app_css, paste(sprintf("html[data-text-size=\"%s\"] { font-size: %s%%; }",
+                                         names(text_sizes), 100 * sapply(text_sizes, `[[`, "root")),
+                                 collapse = "\n"))
+text_size_control <- div(class = "text-size", role = "group", `aria-label` = "Text size",
+  span(class = "text-size-label", "Text size"),
+  div(class = "btn-group btn-group-sm",
+    lapply(names(text_sizes), function(k)
+      tags$button(type = "button", class = "btn", `data-size` = k, `aria-pressed` = "false",
+                  onclick = sprintf("slupollSetTextSize('%s')", k), text_sizes[[k]]$label))))
 
 # ---- UI --------------------------------------------------------------------
 
@@ -334,14 +395,16 @@ ui <- page_fluid(
   theme = theme,
   tags$head(
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
+    tags$script(HTML(text_size_js)),
     tags$style(HTML(app_css))
   ),
   title = paste(poll_name, "Dashboard"),
 
   div(class = "app-header",
     div(class = "container-lg",
-      div(class = "poll-name", poll_name),
-      h1("Dashboard")
+      div(class = "header-row",
+        div(div(class = "poll-name", poll_name), h1("Dashboard")),
+        text_size_control)
     )
   ),
 
@@ -361,7 +424,7 @@ ui <- page_fluid(
       "Type one or more words. A question is shown if it contains all of them, in its wording",
       "or its short description. Tap the arrow beside a poll to see",
       "a chart of the results, the answer options and the margin of error.",
-      "Full Results opens the question's own page, with every group and a table of results.",
+      "Graph opens the question's own page, with every group and a table of results.",
       "The PDF link opens that poll's crosstabs on the poll website; not every",
       "question is in them."),
 
@@ -408,7 +471,7 @@ server <- function(input, output, session) {
     if (identical(link_tab, "Policy Trends")) link_tab <- "Questions by Topic"
     if (!is.null(link_tab)) nav_select("tab", link_tab)
   }, once = TRUE)
-  # "Full Results" on Question Search opens a question on another tab.
+  # The "Graph" button on Question Search opens a question on another tab.
   open_rating <- reactiveVal(NULL)
   open_poll   <- reactiveVal(NULL)
   lapply(seq_along(shown_trend_tabs), function(i) {
@@ -439,14 +502,9 @@ server <- function(input, output, session) {
     nav_select("tab", "Questions by Topic")
   })
   # The Issue Ratings and Approval Ratings categories on Questions by Topic and
-  # Questions by Poll: a question's link opens it on its ratings tab.
-  open_rating_tab <- function(o) {
-    req(o)
-    open_rating(o)
-    nav_select("tab", trend_questions$issue_group[match(o$issue, trend_questions$issue)])
-  }
-  observeEvent(topics$rating_open(), open_rating_tab(topics$rating_open()))
-  observeEvent(polls$rating_open(), open_rating_tab(polls$rating_open()))
+  # Questions by Poll go straight to that tab, as it was left.
+  observeEvent(topics$rating_go(), nav_select("tab", topics$rating_go()$tab))
+  observeEvent(polls$rating_go(), nav_select("tab", polls$rating_go()$tab))
   rating_click <- topics$rating
   # A related-rating link on Questions by Topic opens that question on Issue Ratings.
   observeEvent(rating_click(), {
@@ -497,7 +555,7 @@ server <- function(input, output, session) {
         `Poll` = htmlEscape(wave_name),
         `Question` = htmlEscape(wording),
         `Short description` = htmlEscape(description),
-        # Full Results, then the crosstabs PDF.
+        # Graph, then the crosstabs PDF.
         `Results` = paste0(full_link, crosstab_link),
         # Repeated in the drop-down so the whole wording sits with its results.
         `Full question` = htmlEscape(wording),
@@ -522,7 +580,7 @@ server <- function(input, output, session) {
         responsive = list(details = list(type = "column", target = 0)),
         columnDefs = list(
           # Column numbers start at 0: Poll, Question, Short description,
-          # Results (Full Results and PDF), then the drop-down only: Full
+          # Results (Graph and PDF), then the drop-down only: Full
           # question, Chart, Answer options, Margin of error, Published graph.
           list(className = "dtr-control", orderable = FALSE, targets = 0),
           list(className = "xtab-cell", targets = 3),
