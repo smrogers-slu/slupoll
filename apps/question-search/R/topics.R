@@ -291,6 +291,43 @@ tp_group_palette <- function(groups) {
 tp_groups_in <- function(d) unique(d$group[order(d$group_order)])
 tp_key_of <- function(spec, r) if (spec$kind == "contest") as.character(r$answer_order) else tp_answer_key(r$answer_label)
 
+# Answer order when polls worded the answers differently (Aditi, December 22,
+# 2026): positive answers first, then neutral, then negative, then Not sure,
+# whatever each poll called them. tp_answer_rank() gives a label's place:
+# 1 strongly positive, 2 positive, 3 neutral, 4 negative, 5 strongly
+# negative, 9 Not sure; NA when the label is none of these (a rating scale,
+# a candidate's name), so those keep their own order.
+tp_answer_rank <- function(label) {
+  l <- tolower(trimws(label))
+  strong <- grepl("^(strongly|very|definitely) ", l)
+  ns  <- grepl("^(not sure|don.t know|unsure)", l)
+  neu <- grepl("^neither", l)
+  neg <- grepl("\\b(oppose|disagree|disapprove|against|unfavorable)\\b", l) |
+         grepl("^(no|should not|would not|not )", l)
+  pos <- grepl("\\b(support|favor|favorable|agree|approve|for)\\b", l) | grepl("^(yes|should|would)\\b", l)
+  ifelse(ns, 9, ifelse(neu, 3, ifelse(neg, ifelse(strong, 5, 4), ifelse(pos, ifelse(strong, 1, 2), NA))))
+}
+# For answer rows from several polls (key, label, poll): when there is more
+# than one poll and every answer has a rank, answers of the same rank that no
+# poll asked side by side get one key (the first). Returns the keys, the
+# ranks and whether this applied (by_kind). Used by the graph and the table.
+tp_kind_keys <- function(key, label, poll) {
+  rank <- tp_answer_rank(label)
+  by_kind <- length(unique(poll)) > 1 && !anyNA(rank)
+  if (by_kind) {
+    kr <- unique(data.frame(key, rank)); kr <- kr[!duplicated(kr$key), ]
+    for (rk in unique(kr$rank)) {
+      ks <- kr$key[kr$rank == rk]
+      if (length(ks) < 2) next
+      if (anyDuplicated(unlist(lapply(ks, function(k) unique(poll[key == k]))))) next
+      key[key %in% ks] <- ks[1]
+    }
+  }
+  list(key = key, rank = rank, by_kind = by_kind)
+}
+# A shared place's name: each poll's own label once, oldest poll first.
+tp_joined_label <- function(a) { a <- a[!duplicated(tp_answer_key(a))]; paste(a, collapse = " / ") }
+
 # The view a page shows: "median", "combined" or "all" (every answer).
 tp_mode <- function(spec, view = NULL) {
   if (spec$all_numeric) return("median")
@@ -387,9 +424,27 @@ tp_page <- function(spec, set = "All", view = NULL, answer = NULL) {
     })
     d <- do.call(rbind, all_rows)
     if (!is.null(d)) {
-      # The series is named by the first poll's label for that answer.
+      # When polls worded an answer differently (Support in one, Favor in
+      # another; Aditi, December 22, 2026), answers of the same kind that no
+      # poll asked side by side share one place, named "Support / Favor",
+      # and every answer goes positive, neutral, negative, Not sure. Only the
+      # order and the legend name change; each poll's numbers and its own
+      # answer label (in the hover box) are as in question-results.csv.
+      # Only when there is more than one poll and every answer is one of
+      # these kinds (tp_kind_keys()); any other scale keeps its order.
+      by_kind <- FALSE
+      if (all(d$row_type == "answer")) {
+        kk <- tp_kind_keys(d$key, d$answer, d$member)
+        d$key <- kk$key; d$rank <- kk$rank; by_kind <- kk$by_kind
+      }
+      # The series is named by the first poll's label for that answer, or by
+      # every poll's label for a shared place.
       first <- d[order(match(d$member, m$label), d$answer_order), ]
+      names_of <- tapply(first$answer, first$key, tp_joined_label)
       first <- first[!duplicated(first$key), ]
+      first$answer <- unname(names_of[first$key])
+      if (by_kind) first <- first[order(first$rank, seq_len(nrow(first))), ]
+      d$hover_name <- d$answer
       d$series <- first$answer[match(d$key, first$key)]
       d$series[d$row_type == "median"] <- "Median"
       sl <- unique(first$answer); if (any(d$row_type == "median")) sl <- unique(c(sl[sl %in% d$series], "Median"))
@@ -470,7 +525,9 @@ tp_plot <- function(pn, height = 380) {
     list(range = c(-2, 104), tickvals = c(0, 25, 50, 75, 100), ticksuffix = "%",
          gridcolor = "#e6e6e6", zeroline = FALSE, fixedrange = TRUE, title = "")
   y_floor <- max(0, yaxis$range[1])
-  hover_for <- function(ds) paste0("<b>", ds$series, "</b><br>", ds$x, "<br>",
+  # A shared answer place ("Support / Favor") shows each poll's own label.
+  hover_for <- function(ds) paste0("<b>", if (!is.null(ds$hover_name)) ifelse(is.na(ds$hover_name), ds$series, ds$hover_name) else ds$series,
+                                   "</b><br>", ds$x, "<br>",
                                    ifelse(ds$suppressed, tp_not_shown, ds$text),
                                    ifelse(is.na(ds$n), "", paste0("<br>", format(ds$n, big.mark = ","), " asked")))
   # Copied from base_layout() in issue_trends_server() (R/issue_trends.R); the
@@ -619,9 +676,18 @@ tp_one_table <- function(spec, ii, set) {
     all_r <- do.call(rbind, lapply(order(as.Date(m$field_mid), m$member_order), function(j) {
       x <- rows_of[[j]]; if (nrow(x) == 0) return(NULL)
       x <- x[order(x$answer_order), ]; x$key <- tp_key_of(spec, x); x }))
-    cols <- if (is.null(all_r)) data.frame(key = character(0), label = character(0)) else
-      unique(all_r[!duplicated(all_r$key), c("key", "answer_label")])
-    names(cols) <- c("key", "label")
+    keymap <- NULL
+    if (!is.null(all_r)) {
+      # Answers worded differently between polls share a column, in the
+      # graph's order (tp_kind_keys(); Aditi, December 22, 2026).
+      kk <- tp_kind_keys(all_r$key, all_r$answer_label, all_r$id)
+      keymap <- setNames(kk$key, all_r$key); keymap <- keymap[!duplicated(names(keymap))]
+      all_r$key <- kk$key; all_r$rank <- kk$rank
+      names_of <- tapply(all_r$answer_label, all_r$key, tp_joined_label)
+      first <- all_r[!duplicated(all_r$key), ]
+      if (kk$by_kind) first <- first[order(first$rank, seq_len(nrow(first))), ]
+      cols <- data.frame(key = first$key, label = unname(names_of[first$key]))
+    } else cols <- data.frame(key = character(0), label = character(0))
     ns_last <- tolower(cols$label) == "not sure"
     cols <- rbind(cols[!ns_last, ], cols[ns_last, ])
   }
@@ -635,7 +701,7 @@ tp_one_table <- function(spec, ii, set) {
       vals <- if (numeric) list(tags$td(class = "num", if (sup) tp_not_shown else
                                   tp_value_text(x$pct, x$unit, x$row_type, x$suppressed)[1]))
               else if (sup) list(tags$td(colspan = nrow(cols), tp_not_shown))
-              else { k <- tp_key_of(spec, x)
+              else { k <- tp_key_of(spec, x); if (!is.null(keymap)) k <- ifelse(k %in% names(keymap), keymap[k], k)
                      lapply(cols$key, function(ck) { y <- x[k == ck, ]
                        tags$td(class = "num", if (nrow(y)) tp_value_text(y$pct, y$unit, y$row_type, y$suppressed)[1] else "") }) }
       tail <- list(tags$td(class = "num", if (sup) "" else tp_n_text(x$n_unweighted)),
