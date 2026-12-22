@@ -574,8 +574,10 @@ tp_plot <- function(pn, height = 380) {
     b$x$layout$bargroupgap <- 0.08
     # Larger labels that grow with the graph's width (scale_bar_fonts() in
     # R/issue_trends.R); the axes make their own margins.
-    b$x$layout$xaxis$automargin <- TRUE
+    b$x$layout$xaxis$automargin <- FALSE   # slupollScaleBarFonts() sets it
     b$x$layout$yaxis$automargin <- TRUE
+    # The height is the widget's, not the layout's, so it can grow with the labels.
+    b$x$layout$height <- NULL; b$height <- height
     b$preRenderHook <- NULL
     return(scale_bar_fonts(b))
   }
@@ -1027,7 +1029,7 @@ tp_page_server <- function(input, output, session, spec, pending) {
     tagList(lapply(pg$panels, function(pn) div(class = "topic-panel",
       if (!is.null(pn$title)) h3(class = "trend-h3", pn$title),
       tp_legend(pn),
-      tp_plot(pn, height = h))))
+      graph_box(tp_plot(pn, height = h)))))
   })
 
   output$notes <- renderUI({

@@ -245,37 +245,104 @@ bar_font_min <- 16
 bar_font_max <- 22
 bar_font_divisor <- 29
 bar_font_js <- sprintf("
+// Labels under the bars are always straight. A long label is wrapped to its
+// bars' width; if that takes many lines, or a word is too wide, the labels get
+// smaller (not under 10 px). The graph grows taller to make room for the lines.
+// If a word is still too wide (many bars on a phone), the graph gets wider than
+// the screen and scrolls sideways (.bar-scroll), with a note saying so.
+function slupollWrapLabel(text, width, measure) {
+  var lines = [], line = '', wide = 0;
+  text.split(/\\s+/).forEach(function (word) {
+    wide = Math.max(wide, measure(word));
+    if (line && measure(line + ' ' + word) <= width) { line += ' ' + word; return; }
+    if (line) lines.push(line);
+    line = word;
+  });
+  if (line) lines.push(line);
+  return {lines: lines, wide: wide};
+}
+function slupollFitLabels(labels, width, size, family) {
+  var ctx = document.createElement('canvas').getContext('2d'), out;
+  for (var f = size; f >= Math.min(size, 10); f--) {
+    ctx.font = f + 'px ' + family;
+    var measure = function (x) { return ctx.measureText(x).width; };
+    var w = labels.map(function (l) { return slupollWrapLabel(l, width, measure); });
+    var n = Math.max.apply(null, w.map(function (x) { return x.lines.length; }));
+    var word = Math.max.apply(null, w.map(function (x) { return x.wide; }));
+    out = {size: f, lines: n, word: word, fits: word <= width, text: w.map(function (x) { return x.lines.join('<br>'); })};
+    if (out.fits && (n <= 4 || f <= 13)) break;
+  }
+  return out;
+}
 function slupollScaleBarFonts(el) {
+  el._slupollFont = null;   // a new graph in the same place is sized afresh
   var apply = function () {
-    var w = el.clientWidth;
-    if (!w || !window.Plotly || !el.data) return;
+    // The room there is: the scroll box's width (the graph itself may be wider).
+    var box = el.parentElement, w = box ? box.clientWidth : 0;
+    if (!w || !window.Plotly || !el.data || !el._fullLayout) return;
+    if (!el._slupollBaseH) el._slupollBaseH = el.clientHeight || 380;
     // The text size switch (app.R) scales these: 1 for Large.
     var k = window.slupollBarScale ? window.slupollBarScale() : 1;
+    var key = w + '/' + k;
+    if (el._slupollFont === key) return;
+    el._slupollFont = key;
     var s = Math.round(k * Math.max(%d, Math.min(%d, w / %d)));
-    if (el._slupollFont === s) return;
-    el._slupollFont = s;
     var bars = [];
     for (var i = 0; i < el.data.length; i++) if (el.data[i].type === 'bar') bars.push(i);
-    // A number on a bar is also kept narrower than its bar (about 1.7 times
-    // its size for \"34%%\"), so side-by-side bars do not run into each other.
-    var t = s, fl = el._fullLayout, xa = fl && fl.xaxis;
-    if (xa && xa._length && xa._categories && xa._categories.length && bars.length) {
-      var group = xa._length / xa._categories.length * (1 - (fl.bargap || 0));
-      var bar = group / bars.length * (1 - (fl.bargroupgap || 0));
-      t = Math.max(Math.round(11 * k), Math.min(s, Math.floor(bar / 1.7)));
-    }
-    if (bars.length) Plotly.restyle(el, {'textfont.size': t}, bars);
-    // uniformtext: every number on a bar the same size (plotly would otherwise
-    // shrink a number wider than its bar).
-    Plotly.relayout(el, {'xaxis.tickfont.size': s, 'yaxis.tickfont.size': s,
-                         'margin.t': Math.round(s * 1.3),
-                         'uniformtext.minsize': t, 'uniformtext.mode': 'show'});
+    var cats = (el._fullLayout.xaxis._categories || []).slice();
+    var at = cats.map(function (c, i) { return i; });
+    el.style.width = '100%%';
+    // First the sizes, with no labels under the bars, to learn how much width
+    // the bars get; then the labels, fitted to it.
+    Plotly.relayout(el, {'width': w, 'xaxis.tickangle': 0, 'xaxis.tickmode': 'array', 'xaxis.tickvals': at,
+                         'xaxis.ticktext': cats.map(function () { return ' '; }),
+                         'yaxis.tickfont.size': s, 'margin.t': Math.round(s * 1.3)}).then(function () {
+      if (el._slupollFont !== key || !el._fullLayout) return;
+      var fl = el._fullLayout, slot = fl.xaxis._length / Math.max(cats.length, 1);
+      var labels = cats.map(function (c) { return String(c).replace(/<br>/g, ' '); });
+      var fit = labels.length ? slupollFitLabels(labels, slot - 4, s, fl.font.family)
+                              : {size: s, lines: 1, text: [], fits: true};
+      var wide = w;
+      if (!fit.fits) {
+        slot = Math.ceil(fit.word * 12 / fit.size) + 6;   // the longest word at 12 px
+        wide = w + Math.ceil(slot * cats.length - fl.xaxis._length);
+        fit = slupollFitLabels(labels, slot - 4, Math.min(s, 12), fl.font.family);
+      }
+      el.style.width = wide > w ? wide + 'px' : '100%%';
+      var hint = box.nextElementSibling;
+      if (hint && hint.classList.contains('bar-scroll-note')) hint.style.display = wide > w ? '' : 'none';
+      // A number on a bar is also kept narrower than its bar (about 1.7 times
+      // its size for \"34%%\"), so side-by-side bars do not run into each other.
+      var t = s;
+      if (cats.length && bars.length) {
+        var bar = slot * (1 - (fl.bargap || 0)) / bars.length * (1 - (fl.bargroupgap || 0));
+        t = Math.max(Math.round(11 * k), Math.min(s, Math.floor(bar / 1.7)));
+      }
+      var h = el._slupollBaseH + Math.round(Math.max(0, fit.lines - 2) * fit.size * 1.3);
+      el.style.height = h + 'px';
+      if (bars.length) Plotly.restyle(el, {'textfont.size': t}, bars);
+      // uniformtext: every number on a bar the same size (plotly would otherwise
+      // shrink a number wider than its bar).
+      Plotly.relayout(el, {'width': wide, 'height': h, 'margin.b': Math.round(fit.lines * fit.size * 1.3) + 14,
+                           'xaxis.tickfont.size': fit.size, 'xaxis.ticktext': fit.text,
+                           'uniformtext.minsize': t, 'uniformtext.mode': 'show'});
+    });
   };
   el._slupollApply = apply;
   apply();
-  if (window.ResizeObserver) new ResizeObserver(apply).observe(el);
+  // Labels are measured again once the page's font has loaded.
+  if (document.fonts && document.fonts.status !== 'loaded')
+    document.fonts.ready.then(function () { el._slupollFont = null; if (el._slupollApply === apply) apply(); });
+  if (window.ResizeObserver && el.parentElement && !el._slupollObserver) {
+    el._slupollObserver = new ResizeObserver(function () { if (el._slupollApply) el._slupollApply(); });
+    el._slupollObserver.observe(el.parentElement);
+  }
 }", bar_font_min, bar_font_max, bar_font_divisor)
 # Use on a finished bar graph widget.
+# The box a graph sits in: a bar graph wider than the screen scrolls in it.
+graph_box <- function(graph) tagList(
+  div(class = "bar-scroll", style = "overflow-x: auto; width: 100%;", graph),
+  p(class = "trend-note bar-scroll-note", style = "display: none;", "Scroll the graph sideways to see every bar."))
 scale_bar_fonts <- function(widget) htmlwidgets::onRender(widget, "function(el) { slupollScaleBarFonts(el); }")
 
 # Line graphs keep 13 px labels at Large, and follow the text size menu
@@ -283,6 +350,14 @@ scale_bar_fonts <- function(widget) htmlwidgets::onRender(widget, "function(el) 
 # and the hover box are 13 px times slupollLineScale().
 line_font_js <- "
 function slupollScaleLineFonts(el) {
+  el._slupollFont = null;
+  // This place may have held a bar graph, sized by slupollScaleBarFonts().
+  if (el._slupollBaseH) {
+    el.style.height = el._slupollBaseH + 'px'; el.style.width = '100%';
+    var hint = el.parentElement.nextElementSibling;
+    if (hint && hint.classList.contains('bar-scroll-note')) hint.style.display = 'none';
+    if (window.Plotly) Plotly.relayout(el, {'width': null, 'height': null, 'autosize': true});
+  }
   var apply = function () {
     if (!window.Plotly || !el.layout) return;
     var s = Math.round(13 * (window.slupollLineScale ? window.slupollLineScale() : 1));
@@ -436,7 +511,7 @@ issue_trends_ui <- function(id, tab) {
         uiOutput(ns("header")),
         conditionalPanel("output.has_combined", ns = ns,
           radioButtons(ns("view"), NULL, inline = TRUE, choices = view_choices)),
-        plotlyOutput(ns("plot"), height = "380px"),
+        graph_box(plotlyOutput(ns("plot"), height = "380px")),
         uiOutput(ns("notes")),
         tags$details(class = "trend-details",
           tags$summary(if (tab %in% ratings_tabs) "Results and margins of error by poll"
@@ -663,7 +738,7 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE), open = reactiv
         # Larger labels need room: the axes make their own margins. bargroupgap
         # is set after the build, so plotly for R does not warn about it.
         b$x$layout$bargroupgap <- 0.08
-        b$x$layout$xaxis$automargin <- TRUE
+        b$x$layout$xaxis$automargin <- FALSE   # slupollScaleBarFonts() sets it
         b$x$layout$yaxis$automargin <- TRUE
         b$preRenderHook <- NULL
         return(scale_bar_fonts(b))
