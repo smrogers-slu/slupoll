@@ -333,61 +333,76 @@ app_css <- "
     .app-header h1 { font-size: 1.1rem; }
     table.dataTable td { font-size: .95rem; }
   }
-  /* Text size switch (Aditi, December 22, 2026). Large is the size the page
+  /* Text size menu (Aditi, December 22, 2026). Large is the size the page
      had before. The page's text is set in rem, so the root size scales it all;
-     bar graph labels follow too (text_size_js). The root sizes are added from
-     text_sizes below. Line graphs do not change. */
+     bar and line graph labels follow too (text_size_js). The root sizes are
+     added from text_sizes below. */
+  /* The header and the tabs keep one size whatever the text size (Aditi,
+     December 22, 2026), so their sizes are in px. The tabs are at the Large
+     values; the header is slightly larger than before (24 and 21.6 px). */
+  .app-header .poll-name { font-size: 28px !important; }
+  .app-header h1 { font-size: 25px !important; }
+  .nav-underline { --bs-nav-underline-gap: 16px; --bs-nav-underline-border-width: 2px;
+                   --bs-nav-link-padding-x: 0; --bs-nav-link-padding-y: 8px; }
+  .nav-underline .nav-link { font-size: 16.8px !important; }
+  .text-size-label, .text-size select { font-size: 13.6px !important; }
+  @media (max-width: 575.98px) { .app-header h1 { font-size: 20px !important; } }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .text-size { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .text-size-label { color: #555; font-size: .85rem; }
-  .text-size .btn-group .btn { font-size: .85rem; padding: 2px 10px; line-height: 1.4;
-                               color: #003DA5; background: #fff; border-color: #c9d6ec; }
-  .text-size .btn-group .btn:hover { background: #eef3fb; }
-  .text-size .btn-group .btn.active { color: #fff; background: #003DA5; border-color: #003DA5; }
+  .text-size { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+  .text-size-label { color: #555; margin: 0; white-space: nowrap; }
+  .text-size select { width: auto; padding: 2px 28px 2px 8px; line-height: 1.4; color: #003DA5;
+                      border-color: #c9d6ec; background-position: right 8px center; }
 "
 
-# ---- Text size switch -------------------------------------------------------
-# Compact, Regular or Large (Aditi, December 22, 2026; Large is the size the
-# page had before). The choice is kept in this browser (localStorage), set on
-# <html> before the page draws, and needs nothing from the server.
-# text_sizes: the page's root size and the bar graph label scale for each.
-text_sizes <- list(compact = list(label = "Compact", root = 0.85,  bars = 0.65),
-                   regular = list(label = "Regular", root = 0.925, bars = 0.8),
-                   large   = list(label = "Large",   root = 1,     bars = 1))
+# ---- Text size menu ---------------------------------------------------------
+# Compact, Regular, Large or Extra large (Aditi, December 22, 2026; Large is
+# the size the page had before and the default). The choice is kept in this
+# browser (localStorage), set on <html> before the page draws, and needs
+# nothing from the server. The header and the tabs do not change.
+# text_sizes: for each, the page's root size and the scale for bar graph
+# labels and for line graph labels (13 px at Large).
+text_sizes <- list(compact = list(label = "Compact",     root = 0.85,  bars = 0.65, lines = 0.85),
+                   regular = list(label = "Regular",     root = 0.925, bars = 0.8,  lines = 0.925),
+                   large   = list(label = "Large",       root = 1,     bars = 1,    lines = 1),
+                   xlarge  = list(label = "Extra large", root = 1.075, bars = 1.1,  lines = 1.1))
+js_sizes <- function(what) paste0("{", paste(sprintf("%s: %s", names(text_sizes),
+                                                      sapply(text_sizes, `[[`, what)), collapse = ", "), "}")
 text_size_js <- sprintf("
 (function () {
-  var bars = %s, size = 'large';
+  var bars = %s, lines = %s, size = 'large';
   try { var v = localStorage.getItem('slupollTextSize'); if (bars[v]) size = v; } catch (e) {}
   document.documentElement.setAttribute('data-text-size', size);
   // Bar graph labels: slupollScaleBarFonts() (R/issue_trends.R) asks for this.
   window.slupollBarScale = function () {
     return bars[document.documentElement.getAttribute('data-text-size')] || 1;
   };
+  // Line graph labels: slupollScaleLineFonts() asks for this.
+  window.slupollLineScale = function () {
+    return lines[document.documentElement.getAttribute('data-text-size')] || 1;
+  };
   window.slupollSetTextSize = function (v) {
     if (!bars[v]) return;
     document.documentElement.setAttribute('data-text-size', v);
     try { localStorage.setItem('slupollTextSize', v); } catch (e) {}
-    document.querySelectorAll('.text-size .btn').forEach(function (b) {
-      var on = b.getAttribute('data-size') === v;
-      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
+    var menu = document.getElementById('text-size-menu');
+    if (menu && menu.value !== v) menu.value = v;
     document.querySelectorAll('.js-plotly-plot').forEach(function (el) {
       if (el._slupollApply) { el._slupollFont = null; el._slupollApply(); }
     });
     window.dispatchEvent(new Event('resize'));   // tables and menus re-measure
   };
   document.addEventListener('DOMContentLoaded', function () { window.slupollSetTextSize(size); });
-})();", paste0("{", paste(sprintf("%s: %s", names(text_sizes), sapply(text_sizes, `[[`, "bars")),
-                         collapse = ", "), "}"))
+})();", js_sizes("bars"), js_sizes("lines"))
 app_css <- paste0(app_css, paste(sprintf("html[data-text-size=\"%s\"] { font-size: %s%%; }",
                                          names(text_sizes), 100 * sapply(text_sizes, `[[`, "root")),
                                  collapse = "\n"))
-text_size_control <- div(class = "text-size", role = "group", `aria-label` = "Text size",
-  span(class = "text-size-label", "Text size"),
-  div(class = "btn-group btn-group-sm",
-    lapply(names(text_sizes), function(k)
-      tags$button(type = "button", class = "btn", `data-size` = k, `aria-pressed` = "false",
-                  onclick = sprintf("slupollSetTextSize('%s')", k), text_sizes[[k]]$label))))
+# A plain menu, not a Shiny input: the choice never goes to the server.
+text_size_control <- div(class = "text-size",
+  tags$label(class = "text-size-label", `for` = "text-size-menu", "Text size"),
+  tags$select(id = "text-size-menu", class = "form-select form-select-sm",
+              onchange = "slupollSetTextSize(this.value)",
+              lapply(names(text_sizes), function(k)
+                tags$option(value = k, selected = if (k == "large") NA, text_sizes[[k]]$label))))
 
 # ---- UI --------------------------------------------------------------------
 

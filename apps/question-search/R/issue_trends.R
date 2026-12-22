@@ -278,6 +278,26 @@ function slupollScaleBarFonts(el) {
 # Use on a finished bar graph widget.
 scale_bar_fonts <- function(widget) htmlwidgets::onRender(widget, "function(el) { slupollScaleBarFonts(el); }")
 
+# Line graphs keep 13 px labels at Large, and follow the text size menu
+# (app.R; Aditi, December 22, 2026): axis labels, the numbers by the dots
+# and the hover box are 13 px times slupollLineScale().
+line_font_js <- "
+function slupollScaleLineFonts(el) {
+  var apply = function () {
+    if (!window.Plotly || !el.layout) return;
+    var s = Math.round(13 * (window.slupollLineScale ? window.slupollLineScale() : 1));
+    if (el._slupollFont === s) return;
+    el._slupollFont = s;
+    var u = {'font.size': s, 'xaxis.tickfont.size': s, 'yaxis.tickfont.size': s,
+             'hoverlabel.font.size': s};
+    (el.layout.annotations || []).forEach(function (a, i) { u['annotations[' + i + '].font.size'] = s; });
+    Plotly.relayout(el, u);
+  };
+  el._slupollApply = apply;
+  apply();
+}"
+scale_line_fonts <- function(widget) htmlwidgets::onRender(widget, "function(el) { slupollScaleLineFonts(el); }")
+
 # Wording on every tab (Aditi, December 18, 2026): the Filter by menu's
 # label, and how a group set is named on the page. The sets keep their own
 # names in the data and in shared links (by=Community%20type still works).
@@ -383,6 +403,7 @@ issue_trends_ui <- function(id, tab) {
     # The copy-link and bar-font scripts, added once to the page however many tabs use them.
     singleton(tags$head(tags$script(HTML(copy_link_js)))),
     singleton(tags$head(tags$script(HTML(bar_font_js)))),
+    singleton(tags$head(tags$script(HTML(line_font_js)))),
     p(class = "intro",
       # Aditi's wording, December 18, 2026.
       "Filter by a group set below. On line graphs, dots sit at the date each poll was in",
@@ -690,12 +711,12 @@ issue_trends_server <- function(id, tab, active = reactive(TRUE), open = reactiv
         x_range <- c("2019-07-01", "2027-01-01")
         tick_yrs <- 2020:2026
       }
-      base_layout(p, hovermode = "closest",
+      scale_line_fonts(base_layout(p, hovermode = "closest",
         xaxis = list(type = "date", range = x_range,
                      tickmode = "array", tickvals = paste0(tick_yrs, "-01-01"),
                      ticktext = as.character(tick_yrs), ticklabelmode = "period",
                      showgrid = TRUE, gridcolor = "#eeeeee",
-                     zeroline = FALSE, fixedrange = TRUE, title = ""))
+                     zeroline = FALSE, fixedrange = TRUE, title = "")))
     })
 
     output$notes <- renderUI({

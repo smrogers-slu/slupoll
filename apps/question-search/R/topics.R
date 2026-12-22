@@ -559,12 +559,12 @@ tp_plot <- function(pn, height = 380) {
     lab$x, lab$y, lab$text, lab$side,
     gap = line_label_gap(yaxis$range, height),
     lo = yaxis$range[1], hi = yaxis$range[2]))
-  base_layout(p, hovermode = "closest",
+  scale_line_fonts(base_layout(p, hovermode = "closest",
     xaxis = list(type = "date", range = c("2019-07-01", "2027-01-01"),
                  tickmode = "array", tickvals = paste0(2020:2026, "-01-01"),
                  ticktext = as.character(2020:2026), ticklabelmode = "period",
                  showgrid = TRUE, gridcolor = "#eeeeee",
-                 zeroline = FALSE, fixedrange = TRUE, title = ""))
+                 zeroline = FALSE, fixedrange = TRUE, title = "")))
 }
 
 # Her legend (the trend-legend class): a box for bars, a line for lines.
@@ -796,6 +796,7 @@ tp_graph_card <- function(ns) card(class = "trend-graph", card_body(
   # R/issue_trends.R; singleton() adds the script to the page only once).
   singleton(tags$head(tags$script(HTML(copy_link_js)))),
   singleton(tags$head(tags$script(HTML(bar_font_js)))),
+  singleton(tags$head(tags$script(HTML(line_font_js)))),
   tags$button(type = "button", class = "btn trend-copy",
     title = "Copy a link to this graph", `aria-label` = "Copy a link to this graph",
     onclick = "copyTrendLink(this)",
