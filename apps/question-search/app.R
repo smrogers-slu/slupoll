@@ -82,6 +82,20 @@ catalog <- catalog |>
   mutate(topic_id = paste0(poll_abbrevs$poll_abbrev[match(wave_name, poll_abbrevs$poll)], "_", variable)) |>
   filter(has_topic(topic_id))
 
+# Short descriptions rewritten to be readable (Aditi, December 22, 2026):
+# data/short_descriptions.csv, one per question shown, written from each
+# question's wording, answer options and codebook description. The table
+# shows these; the codebook's own description is still searched, so the
+# words people searched before still find a question. A question missing
+# from the file shows the codebook's description.
+short_desc <- read.csv("data/short_descriptions.csv", stringsAsFactors = FALSE, encoding = "UTF-8")
+catalog <- catalog |>
+  mutate(short_description = coalesce(
+           short_desc$short_description[match(paste(wave_code, variable),
+                                              paste(short_desc$wave_code, short_desc$variable))],
+           description),
+         search_text = paste(search_text, tolower(short_description)))
+
 # ---- Results chart for each question ----------------------------------------
 
 # One row per answer option (or one row for a numeric question). Shares are
@@ -569,7 +583,7 @@ server <- function(input, output, session) {
         # December 18, 2026).
         `Poll` = htmlEscape(wave_name),
         `Question` = htmlEscape(wording),
-        `Short description` = htmlEscape(description),
+        `Short description` = htmlEscape(short_description),
         # Graph, then the crosstabs PDF.
         `Results` = paste0(full_link, crosstab_link),
         # Repeated in the drop-down so the whole wording sits with its results.

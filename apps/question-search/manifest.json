@@ -2049,7 +2049,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "603a6de336e766d63a2f5491efedbe29"
+      "checksum": "331c7c9d565eb8614a30bf374f57f47b"
     },
     "data/button-questions.csv": {
       "checksum": "e935526afbb7dcf6239f37339165eb7b"
@@ -2099,11 +2099,14 @@
     "data/related-rating-links.csv": {
       "checksum": "090b9cc6a69da0b1b544dd05d3db776c"
     },
+    "data/short_descriptions.csv": {
+      "checksum": "bd4c89671f859f19d554fb6a5346451f"
+    },
     "R/issue_trends.R": {
-      "checksum": "cc2b8e4a33aa233d91463dd3f1b12f70"
+      "checksum": "efc01628518d6d2b42a8f9253d53e326"
     },
     "R/topics.R": {
-      "checksum": "e712f7ea432a7462a687bfd2231e609f"
+      "checksum": "7d17377a3ceda064f838772f4f55c96d"
     }
   },
   "users": null

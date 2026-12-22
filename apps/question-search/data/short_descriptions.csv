@@ -1,0 +1,635 @@
+wave_code,variable,short_description
+STLU0016,POLS001,Job approval: President Donald Trump
+STLU0016,POLS002,Job approval: US Congress
+STLU0016,POLS007,Job approval: US Supreme Court
+STLU0016,POLS025,"Vote preference: US House, by party"
+STLU0016,POLS026,"Vote preference: Missouri House, by party"
+STLU0016,POLS027,Vote preference: Missouri State Auditor
+STLU0016,POLS011,Rating of the economy in the US
+STLU0016,POLS012,Rating of the economy in Missouri
+STLU0016,POLS013,Rating of public schools in your community
+STLU0016,POLS014,Rating of public schools in the state of Missouri
+STLU0016,POLS015,Rating of crime in your community
+STLU0016,POLS017,Rating of race relations in your community
+STLU0016,POLS018,Rating of your physical health in the last month
+STLU0016,POLS019,Rating of your mental health in the last month
+STLU0016,POLS028,Support for the health care constitutional amendment (Amendment 3)
+STLU0016,POLS066,Support for Amendment 6 on initiative petitions
+STLU0016,POLS067,Vote on Proposition A: redistricting legislation
+STLU0016,POLS029,Confidence Missouri's November election will be run fairly
+STLU0016,POLS030,Going to war in Iran: right or wrong decision
+STLU0016,POLS031,Worry about affording: health care
+STLU0016,POLS032,Worry about affording: food and groceries
+STLU0016,POLS033,Worry about affording: housing costs
+STLU0016,POLS034,Worry about affording: monthly utilities
+STLU0016,POLS035,Worry about affording: gasoline or other transportation costs
+STLU0016,POLS036,Worry about affording: property taxes
+STLU0016,POLS037,Worry about affording: education expenses
+STLU0016,POLS038,Agree or disagree: affordable child care is a problem in your community
+STLU0016,POLS039,Agree or disagree: state should help expand affordable child care
+STLU0016,POLS040,Agree or disagree: tax credit for businesses that help pay for child care
+STLU0016,POLS041,Agree or disagree: tax credit for child care centers that build or expand
+STLU0016,POLS042a,Support for a new data center in your community
+STLU0016,POLS043a,Support for a new data center in Missouri
+STLU0016,POLS043b,Support for a new data center in Missouri
+STLU0016,POLS042b,Support for a new data center in your community
+STLU0016,EDU003,Support for A to F grades for Missouri schools and districts
+STLU0016,EDU004,"Teacher salaries: increase, decrease or stay the same"
+STLU0016,EDU005,Whether your school district offers paid parental leave
+STLU0016,EDU006,Support for state-funded paid parental leave for school employees
+STLU0016,EDU007_rule,Best guess: percent of high school students proficient in English II in your district
+STLU0016,EDU008_rule,Best guess: percent of high school students proficient in English II in Missouri
+STLU0016,EDU009_rule,Best guess: percent proficient in Algebra I in your district
+STLU0016,EDU010_rule,Best guess: percent proficient in Algebra I across Missouri
+STLU0016,EDU011,Grade for public high schools: your local school district
+STLU0016,EDU012,Grade for public high schools: state of Missouri
+STLU0016,EDU013,"Should be required for public school: MMR vaccine (measles, mumps, rubella)"
+STLU0016,EDU014,Should be required for public school: polio vaccine
+STLU0016,EDU015,"Should be required for public school: DTaP vaccine (diphtheria, tetanus, pertussis)"
+STLU0016,EDU016,Should be required for public school: COVID-19 vaccine
+STLU0016,EDU017,Should be required for public school: HPV vaccine
+STLU0016,POLS063,When you usually start holiday shopping
+STLU0016,POLS064_m_1,Type of Christmas tree planned this year (check all): real
+STLU0016,POLS064_m_2,Type of Christmas tree planned this year (check all): artificial
+STLU0016,POLS064_m_3,Type of Christmas tree planned this year (check all): none
+STLU0016,POLS065,When you usually take down holiday decorations
+STLU0015,POLS001,Job approval: President Donald Trump
+STLU0015,POLS002,Job approval: US Congress
+STLU0015,POLS007,Job approval: US Supreme Court
+STLU0015,POLS023,"Vote preference: US House, by party"
+STLU0015,POLS011,Rating of the economy in the US
+STLU0015,POLS012,Rating of the economy in Missouri
+STLU0015,POLS013,Rating of public schools in your community
+STLU0015,POLS014,Rating of public schools in the state of Missouri
+STLU0015,POLS015,Rating of crime in your community
+STLU0015,POLS017,Rating of race relations in your community
+STLU0015,POLS018,Rating of your physical health in the last month
+STLU0015,POLS019,Rating of your mental health in the last month
+STLU0015,POLS023_grid,Agree or disagree: Missouri should spend more to aid the poor
+STLU0015,POLS024,Support for the health care constitutional amendment (Amendment 3)
+STLU0015,POLS025,Abortion legal in the first 8 weeks of pregnancy
+STLU0015,POLS026,Abortion legal in the first 12 weeks of pregnancy
+STLU0015,POLS027,Abortion legal in the first 15 weeks of pregnancy
+STLU0015,POLS028,Abortion legal in cases of rape
+STLU0015,POLS029,Abortion legal in cases of incest
+STLU0015,POLS030,Abortion legal when the woman's life is endangered
+STLU0015,POLS031,Abortion legal for a minor without a parent's consent
+STLU0015,POLS032,Abortion legal when the baby will likely have a physical or mental disability
+STLU0015,POLS033,Abortion legal when the baby has little or no life expectancy
+STLU0015,POLS034,Abortion legal for any reason
+STLU0015,POLS035,Support for allowing gender transition care under 18: gender affirming counseling
+STLU0015,POLS036,Support for allowing gender transition care under 18: hormone therapy or medication to delay puberty
+STLU0015,POLS037,Support for allowing gender transition care under 18: gender affirming surgery
+STLU0015,POLS038,Should be a possible punishment for first-degree murder: life with parole
+STLU0015,POLS039,Should be a possible punishment for first-degree murder: life without parole
+STLU0015,POLS040,Should be a possible punishment for first-degree murder: the death penalty
+STLU0015,POLS041,Agree or disagree: judge decides death penalty when jury is split
+STLU0015,POLS042,Agree or disagree: Governor should be able to pause all executions
+STLU0015,POLS043,Likelihood of backing a candidate who differs with you on the death penalty
+STLU0015,POLS044,Support for a new data center in your community
+STLU0015,POLS045,Support for a new data center in Missouri
+STLU0015,POLS046,Which taxes Missouri should rely on more: sales or income
+STLU0015,POLS047,Support for sales tax on home sale transactions
+STLU0015,POLS048,Support for sales tax on car repair services
+STLU0015,POLS049,Support for sales tax on streaming services
+STLU0015,POLS050,Support for sales tax on gas and diesel fuel
+STLU0015,POLS051,Support for sales tax on professional services
+STLU0015,POLS052,Worry about the cost of prescription drugs
+STLU0015,POLS053,Support for a $35 monthly cap on insulin costs
+STLU0015,POLS054,Should be eligible for SNAP: people with a felony
+STLU0015,POLS055,Should be eligible for SNAP: people with a marijuana felony
+STLU0015,POLS056,Should be eligible for SNAP: people with a drug felony
+STLU0015,POLS057,Should be eligible for SNAP: people with a marijuana felony after rehab
+STLU0015,POLS058,Should be eligible for SNAP: people with a drug felony after rehab
+STLU0015,POLS059,Confidence Missouri's November election will be run fairly
+STLU0015,POLS060,How many weeks before Election Day to allow no-excuse in-person absentee voting
+STLU0015,POLS061,Support for election policy: Election Day voter registration at polling places
+STLU0015,POLS062,Support for election policy: automatically registering all eligible citizens
+STLU0015,POLS063,Support for election policy: absentee ballot drop boxes
+STLU0015,POLS064,Support for election policy: allowing any voter to vote by mail
+STLU0015,POLS065,Support for election policy: requiring government-issued photo ID to vote
+STLU0015,POLS066,"Support for election policy: paper ballots, with machines only for voters with disabilities"
+STLU0015,POLS067,Support for election policy: hand-counting all ballots instead of machines
+STLU0015,POLS068,Support for election policy: majority in each congressional district to pass initiative amendments
+STLU0015,POLS069,Support for election policy: reinstituting a state-run presidential primary
+STLU0015,POLS070,Support for Missouri's new congressional district map
+STLU0015,POLS071,Approval of how ICE is handling its job
+STLU0015,EDU003,Support for A to F grades for Missouri schools and districts
+STLU0015,EDUO004,Grade for the public school district where you live
+STLU0015,EDU005_rule,Best guess: starting teacher salary in your district
+STLU0015,EDU006_rule,Best guess: starting teacher salary across Missouri
+STLU0015,EDU007_rule,Best guess: starting teacher salary across the US
+STLU0015,EDU008,Support for letting students enroll in public schools outside their district
+STLU0015,EDU009,Support for allowing charter schools in all parts of the state
+STLU0015,EDU010,Support for allowing public charter schools in all parts of the state
+STLU0015,EDU011,Support for a permanent four-day school week in your local district
+STLU0013,EDU003_hours,Best guess: high school start time in your district (hour)
+STLU0013,EDU003_minutes,Best guess: high school start time in your district (minutes)
+STLU0013,EDU004a_hours,"Preferred high school start time, after hearing the sleep research (hour)"
+STLU0013,EDU004a_minutes,"Preferred high school start time, after hearing the sleep research (minutes)"
+STLU0013,EDU004b_hours,Preferred high school start time (hour)
+STLU0013,EDU004b_minutes,Preferred high school start time (minutes)
+STLU0013,EDU005,Main concern about later school start times
+STLU0013,EDU006,Positive or negative effect on society: personal computers
+STLU0013,EDU007,Positive or negative effect on society: the internet
+STLU0013,EDU008,Positive or negative effect on society: smart phones
+STLU0013,EDU009,Positive or negative effect on society: social media
+STLU0013,EDU010,Positive or negative effect on society: artificial intelligence
+STLU0013,EDU011,Support for schools giving each student a laptop or tablet: elementary schools
+STLU0013,EDU012,Support for schools giving each student a laptop or tablet: middle schools
+STLU0013,EDU013,Support for schools giving each student a laptop or tablet: high schools
+STLU0013,EDU014,Support for banning student cell phones during class: elementary schools
+STLU0013,EDU015,Support for banning student cell phones during class: middle schools
+STLU0013,EDU016,Support for banning student cell phones during class: high schools
+STLU0013,EDU017,Support for blocking social media on school internet: elementary schools
+STLU0013,EDU018,Support for blocking social media on school internet: middle schools
+STLU0013,EDU019,Support for blocking social media on school internet: high schools
+STLU0013,EDU020,Age children should be legally allowed on social media
+STLU0013,EDU021,Support for school internet safety policies
+STLU0013,EDU022,Support for requiring schools to teach the importance of freedom of speech
+STLU0013,EDU023,Support for requiring schools to teach how to identify online misinformation
+STLU0013,EDU024,Support for requiring schools to teach the purpose and acceptable use of social media
+STLU0013,EDU025,Support for requiring schools to teach about social media's effects on mental health
+STLU0013,EDU026,Support for requiring schools to teach appropriate use of artificial intelligence
+STLU0013,EDU027,"Support for a federal ban on social media platforms owned by other countries, like TikTok"
+STLU0013,EDU028,Support for banning students from using artificial intelligence on schoolwork
+STLU0013,EDU029,Support for requiring a disclaimer on political ads with AI-generated content
+STLU0013,EDU030,Support for banning AI-generated content in political ads
+STLU0013,EDU031,Support for eliminating the US Department of Education
+STLU0013,EDU032,Support for an Education Savings Account program for Missouri
+STLU0013,EDU033,Support for requiring 6-year-olds to attend school
+STLU0013,EDU034,"Support for requiring the polio vaccine for public school students, with exemptions"
+STLU0013,EDU035,Support for letting teachers with a permit carry concealed weapons in school
+STLU0013,EDU036,"Support for free school meals for all students, regardless of income"
+STLU0013,EDU037,Support for allowing charter schools in your school district
+STLU0013,EDU038,Support for allowing charter schools in all parts of the state
+STLU0013,EDU039,Support for requiring teachers to be certified by the state
+STLU0013,EDU040,Support for requiring teachers to pass a standardized test in their subject
+STLU0013,EDU041,Support for requiring teachers to have a 3.0 college GPA in their subject
+STLU0013,EDU042,Minimum education to teach in Missouri public schools
+STLU0013,EDU043,Which department runs it: Medicaid
+STLU0013,EDU044,Which department runs it: Head Start
+STLU0013,EDU045,Which department runs it: Supplemental Nutrition Assistance Program
+STLU0013,EDU046,Which department runs it: free and reduced school lunch
+STLU0013,EDU047,Which department runs it: student loans (federal student aid)
+STLU0013,EDU048,Which department runs it: federal special education funding (IDEA)
+STLU0013,EDU049,Which department runs it: federal funding for low-income schools (Title 1)
+STLU0013,EDU050,Are charter schools public or private
+STLU0013,EDU051,Believed to be Missouri policy: 6-year-olds must attend school
+STLU0013,EDU052,Believed to be Missouri policy: polio vaccine required for public school students
+STLU0013,EDU053,Believed to be Missouri policy: teachers may carry concealed weapons
+STLU0013,EDU054,Believed to be Missouri policy: free school meals for all students
+STLU0013,EDU055,Believed to be Missouri policy: charter schools allowed in your district
+STLU0013,EDU056,Believed to be Missouri policy: charter schools allowed statewide
+STLU0013,EDU057,Does Missouri have an Education Savings Account program
+STLU0013,POLS001,Job approval: President Donald Trump
+STLU0013,POLS002,Job approval: US Congress
+STLU0013,POLS007,Job approval: US Supreme Court
+STLU0013,POLS011,Rating of the economy in the US
+STLU0013,POLS012,Rating of the economy in Missouri
+STLU0013,POLS013,Rating of public schools in your community
+STLU0013,POLS014,Rating of public schools in the state of Missouri
+STLU0013,POLS015,Rating of crime in your community
+STLU0013,POLS017,Rating of race relations in your community
+STLU0013,POLS018,Rating of your physical health in the last month
+STLU0013,POLS019,Rating of your mental health in the last month
+STLU0013,POLS023,"Agree or disagree: expand the Child Tax Credit to $5,000 per child"
+STLU0013,POLS024,Support for eliminating Missouri's state income tax
+STLU0013,POLS025b,If Missouri eliminated the state income tax: what you would most be willing to tax
+STLU0013,POLS026,Support for first-degree murder charges for distributing fentanyl that causes a death
+STLU0013,POLS027,Support for 5 to 10 years in prison when making or having fentanyl endangers a child
+STLU0013,POLS028,Support for requiring police to report offenders' citizenship status to the state
+STLU0013,POLS029,Support for free public college tuition for first responders and their dependents
+STLU0013,POLS030,State or local control: Kansas City police department
+STLU0013,POLS031,State or local control: St. Louis City police department
+STLU0013,POLS032,State or local control: Springfield police department
+STLU0013,POLS033,State or local control: your local police department
+STLU0013,POLS034,Favorite regional style of American barbecue
+STLU0012,EDU003,Support for high school start times of 8:30am or later in your district
+STLU0012,EDU004,What most shapes your view of public schools
+STLU0012,EDU005_1,Most important school qualities (pick three): academic reputation
+STLU0012,EDU005_2,Most important school qualities (pick three): test scores of students
+STLU0012,EDU005_3,Most important school qualities (pick three): class sizes
+STLU0012,EDU005_4,Most important school qualities (pick three): school size
+STLU0012,EDU005_5,Most important school qualities (pick three): extracurricular activities
+STLU0012,EDU005_6,Most important school qualities (pick three): teachers
+STLU0012,EDU005_7,Most important school qualities (pick three): location
+STLU0012,EDU005_8,Most important school qualities (pick three): other
+STLU0012,EDU006,Importance for high schoolers to learn: core academic subjects
+STLU0012,EDU007,Importance for high schoolers to learn: skills for future employment
+STLU0012,EDU008,Importance for high schoolers to learn: to become independent thinkers
+STLU0012,EDU009,Importance for high schoolers to learn: socialization skills
+STLU0012,EDU010,Importance for high schoolers to learn: how to be good citizens
+STLU0012,EDU011,Agree or disagree: local high schools prepare students for college
+STLU0012,EDU012,Agree or disagree: local high schools prepare students for trade school
+STLU0012,EDU013,Agree or disagree: local high schools prepare students for the workforce
+STLU0012,EDU014,Agree or disagree: local high schools prepare students for civic engagement
+STLU0012,EDU015,Does Missouri require a civics test to graduate high school
+STLU0012,EDU016,Support for high school students taking a civics knowledge exam
+STLU0012,EDU017,Support for requiring high school students to pass a civics exam to graduate
+STLU0012,EDU018,Support for banning high school students' cell phones during regular school hours
+STLU0012,EDU019,Support for banning high school students' cell phones during class
+STLU0012,EDU020,Support for a permanent four-day school week in your local district
+STLU0012,EDU021,Greatest concern with a four-day school week
+STLU0012,EDU022_single,Greatest benefit of a four-day school week
+STLU0012,EDU023,Support for requiring voter approval to move to a four-day school week
+STLU0012,EDU024,Support for state teacher pay incentives to keep a five-day school week
+STLU0012,POLS001,Job approval: President Joe Biden
+STLU0012,POLS002,Job approval: US Congress
+STLU0012,POLS007,Job approval: US Supreme Court
+STLU0012,POLS011,Rating of the economy in the US
+STLU0012,POLS012,Rating of the economy in Missouri
+STLU0012,POLS013,Rating of public schools in your community
+STLU0012,POLS014,Rating of public schools in the state of Missouri
+STLU0012,POLS015,Rating of crime in your community
+STLU0012,POLS017,Rating of race relations in your community
+STLU0012,POLS018,Rating of your physical health in the last month
+STLU0012,POLS019,Rating of your mental health in the last month
+STLU0012,POLS023,Vote preference: President (Trump vs. Harris)
+STLU0012,POLS025,Vote preference: US Senate (Hawley vs. Kunce)
+STLU0012,POLS026,Vote preference: Governor (Kehoe vs. Quade)
+STLU0012,POLS028,Vote preference: Lieutenant Governor
+STLU0012,POLS029,Vote preference: Missouri Attorney General
+STLU0012,POLS030,Vote preference: Missouri Secretary of State
+STLU0012,POLS031,Vote preference: Missouri Treasurer
+STLU0012,POLS032,Agree or disagree: Missouri should spend more to aid the poor
+STLU0012,POLS033,Agree or disagree: US military aid to Ukraine
+STLU0012,POLS034,Agree or disagree: US military aid to Israel
+STLU0012,POLS035,Support for Amendment 3: abortion
+STLU0012,POLS036,Support for Amendment 2: sports betting
+STLU0012,POLS037,Best guess: current Missouri hourly minimum wage
+STLU0012,POLS038,What Missouri's hourly minimum wage should be
+STLU0012,POLS039,Support for Proposition A: raising the state minimum wage
+STLU0012,POLS040,Support for criminal background checks on all gun buyers
+STLU0012,POLS041,"Support for letting counties, St. Louis City and Kansas City pass their own gun rules"
+STLU0012,POLS042,Support for allowing concealed carry on public transit and in places of worship
+STLU0012,POLS043,Support for banning minors from carrying guns on public property without an adult
+STLU0012,POLS044_1,Share of stadium construction costs team owners should pay
+STLU0012,POLS045_1,Share of stadium construction costs the state should pay
+STLU0012,POLS046_1,Share of stadium construction costs local governments should pay
+STLU0012,POLS047,Favorite Major League Baseball team
+STLU0012,POLS048,Favorite National Football League team
+STLU0011,EDU003,Best guess: starting teacher salary in your school district
+STLU0011,EDU004,Ideal starting teacher salary in your district
+STLU0011,EDU005,Best guess: share of students in your district attending 90% of the time
+STLU0011,EDU006,Best guess: number of students enrolled in your school district
+STLU0011,EDU007,Agree or disagree: school funding formula should base funding on attendance more than enrollment
+STLU0011,EDU008,Agree or disagree: school funding formula should give more for free and reduced-price lunch students
+STLU0011,EDU009,Agree or disagree: school funding formula should give more for special education students
+STLU0011,EDU010,Agree or disagree: school funding formula should give more for English learners
+STLU0011,EDU011,School funding formula: use 2004 or more recent property values
+STLU0011,EDU012,Support for letting students enroll in public schools outside their district
+STLU0011,EDU013,Support for letting students enroll in public schools (not charter) outside their district
+STLU0011,EDU014,Support for letting students who move stay in their district's schools for the school year
+STLU0011,EDU015,Support for letting students who move stay in their district's schools until graduation
+STLU0011,EDU016,Support for open enrollment policy: districts may limit transfers out
+STLU0011,EDU017,Support for open enrollment policy: districts may opt out of accepting transfers
+STLU0011,EDU018,Support for open enrollment policy: districts must accept special education transfers
+STLU0011,EDU019,Support for open enrollment policy: accept special education transfers if district can serve them
+STLU0011,EDU020_s,Open enrollment: how much local tax money should follow the student
+STLU0011,EDU021,Support for open enrollment policy: families responsible for transportation
+STLU0011,EDU022,Support for open enrollment policy: state pays transport for low-income or special education students
+STLU0011,EDU023_1,Who should get Education Savings Accounts (check all): all students
+STLU0011,EDU023_2,Who should get Education Savings Accounts (check all): students with special education needs
+STLU0011,EDU023_3,"Who should get Education Savings Accounts (check all): households earning up to $75,000"
+STLU0011,EDU023_4,Who should get Education Savings Accounts (check all): no one
+STLU0011,EDU023_5,Who should get Education Savings Accounts (check all): not sure
+STLU0011,POLS001,Job approval: President Joe Biden
+STLU0011,POLS002,Job approval: US Congress
+STLU0011,POLS007,Job approval: US Supreme Court
+STLU0011,POLS011,Rating of the economy in the US
+STLU0011,POLS012,Rating of the economy in Missouri
+STLU0011,POLS013,Rating of public schools in your community
+STLU0011,POLS014,Rating of public schools in the state of Missouri
+STLU0011,POLS015,Rating of crime in your community
+STLU0011,POLS017,Rating of race relations in your community
+STLU0011,POLS018,Rating of your physical health in the last month
+STLU0011,POLS019,Rating of your mental health in the last month
+STLU0011,POLS023,"Vote preference: Governor, by party"
+STLU0011,POLS024,Republican primary for governor: candidate preference
+STLU0011,POLS024_Republican,Republican primary for governor: candidate preference
+STLU0011,POLS025,Democratic primary for governor: candidate preference
+STLU0011,POLS025_Democrat,Democratic primary for governor: candidate preference
+STLU0011,POLS026,Agree or disagree: no property tax increases for homeowners 62 or older
+STLU0011,POLS027,Agree or disagree: US-Mexico border situation is a crisis
+STLU0011,POLS028,Support for eliminating state sales taxes on groceries
+STLU0011,POLS029,Support for eliminating local sales taxes on groceries
+STLU0011,POLS030,Support for eliminating local sales taxes on groceries if the state replaces lost revenue
+STLU0011,POLS031,Should be legal for ages 21 and up: betting on professional sports
+STLU0011,POLS032,Should be legal for ages 21 and up: betting on college sports
+STLU0011,POLS033,Should be legal for ages 21 and up: video lottery machines in convenience stores
+STLU0011,POLS034,Should be legal for ages 21 and up: video lottery machines in bars and truck stops
+STLU0011,POLS035,Support for a proposed abortion amendment to the state constitution
+STLU0011,POLS036,Support for the death penalty for first-degree murder
+STLU0011,POLS037,Support for a judge deciding the sentence when a jury is split on the death penalty
+STLU0011,POLS038,Support for letting the Governor change death sentences to life without parole
+STLU0011,POLS039,"Preferred clock setting: year-round daylight saving, standard time or switching"
+STLU0009,EDU005,Support for allowing charter schools in your school district
+STLU0009,EDU006,Support for allowing charter schools in all areas of the state
+STLU0009,EDU007,Support for letting public schools slated for closure convert to charter schools
+STLU0009,EDU008,Support for letting homeschooled students attend part-time charter schools
+STLU0009,EDU009,Would your local community support: charter schools in your school district
+STLU0009,EDU010,Would your local community support: charter schools in all areas of the state
+STLU0009,EDU011,Would you advise a young adult to teach in public schools (yes or no)
+STLU0009,EDU013rule,Best guess: average K-12 teacher salary in your district
+STLU0009,EDU014,"Teacher salaries: increase, decrease or stay the same"
+STLU0009,EDU015,How big a problem the K-12 teacher shortage is in your area
+STLU0009,EDU016,Trust and confidence in public school teachers
+STLU0009,EDU017,Support for letting schools discuss sexual orientation: elementary schools
+STLU0009,EDU018,Support for letting schools discuss sexual orientation: middle schools
+STLU0009,EDU019,Support for letting schools discuss sexual orientation: high schools
+STLU0009,EDU020,Support for letting schools ban books about gay or lesbian youth
+STLU0009,EDU021,Support for letting schools discuss gender identity: elementary schools
+STLU0009,EDU022,Support for letting schools discuss gender identity: middle schools
+STLU0009,EDU023,Support for letting schools discuss gender identity: high schools
+STLU0009,EDU024,Support for letting schools ban books about transgender youth
+STLU0009,POLS001,Job approval: President Joe Biden
+STLU0009,POLS002,Job approval: US Congress
+STLU0009,POLS007,Job approval: US Supreme Court
+STLU0009,POLS007_s,Vote preference: President (Biden vs. a Republican)
+STLU0009,POLS008,"Presidential candidate most likely to support (Trump, DeSantis, Haley and others)"
+STLU0009,POLS011,Rating of the economy in the US
+STLU0009,POLS012,Rating of the economy in Missouri
+STLU0009,POLS013,Rating of public schools in your community
+STLU0009,POLS014,Rating of public schools in the state of Missouri
+STLU0009,POLS015,Rating of crime in your community
+STLU0009,POLS017,Rating of race relations in your community
+STLU0009,POLS018,Rating of your physical health in the last month
+STLU0009,POLS019,Rating of your mental health in the last month
+STLU0009,POLS023,Agree or disagree: Missouri should spend more to aid the poor
+STLU0009,POLS024,Agree or disagree: Supreme Court striking down Biden student loan forgiveness
+STLU0009,POLS026,Support for colleges considering race in admissions
+STLU0009,POLS027,Support for legal recognition of same-sex marriage
+STLU0009,POLS028,Support for transgender athletes playing on teams matching their gender identity
+STLU0009,POLS029,Support for allowing gender transition care under 18: gender affirming counseling
+STLU0009,POLS030,Support for allowing gender transition care under 18: hormone therapy or medication to delay puberty
+STLU0009,POLS031,Support for allowing gender transition care under 18: gender affirming surgery
+STLU0007,EDU003,Support for a permanent four-day school week in your district
+STLU0007,EDU004,Support for expanding school curricula on racial and ethnic groups
+STLU0007,EDU005,Support for limiting school curricula on racial and ethnic groups
+STLU0007,EDU006,Support for expanding school curricula on sexual orientation
+STLU0007,EDU007,Support for limiting school curricula on sexual orientation
+STLU0007,EDU008,Support for a state tax credit for employers who help pay for child care
+STLU0007,EDU009,Support for a state tax credit for child care providers with three or more employees
+STLU0007,EDU010,Rating of safety at your local public school
+STLU0007,EDU011,Rating of safety in public schools across Missouri
+STLU0007,EDU012,Worry about a shooting: in your local public school
+STLU0007,EDU013,Worry about a shooting: in public schools across Missouri
+STLU0007,EDU014,Worry about a shooting: at your grocery store
+STLU0007,EDU015,Worry about a shooting: at your place of worship
+STLU0007,EDU016,Support for letting teachers and administrators carry guns in schools
+STLU0007,EDU017,Support for requiring a police officer (school resource officer) at public schools
+STLU0007,EDU018,Support for requiring mental health screenings of students
+STLU0007,EDU019,Support for requiring metal detectors in all schools
+STLU0007,EDU020,Support for requiring cameras and video security in schools
+STLU0007,EDU021,Support for requiring school visitors to get approval before visiting
+STLU0007,POLS001,Job approval: President Joe Biden
+STLU0007,POLS002,Job approval: US Congress
+STLU0007,POLS007,Job approval: US Supreme Court
+STLU0007,POLS010,Rating of the economy in the US
+STLU0007,POLS011,Rating of the economy in Missouri
+STLU0007,POLS012,Rating of public schools in your community
+STLU0007,POLS013,Rating of public schools in the state of Missouri
+STLU0007,POLS014,Rating of crime in your community
+STLU0007,POLS016,Rating of race relations in your community
+STLU0007,POLS017,Rating of your physical health in the last month
+STLU0007,POLS018,Rating of your mental health in the last month
+STLU0007,POLS022,Agree or disagree: parents' right to object to classroom materials
+STLU0007,POLS023,Agree or disagree: legal betting on college and pro sports in Missouri
+STLU0007,POLS024,Share of voters needed to amend the constitution by initiative
+STLU0007,POLS025,Support for Sunshine Act change: limit access to drafts of proposed legislation
+STLU0007,POLS026,Support for Sunshine Act change: redact citizens' names and emails
+STLU0007,POLS027,Support for Sunshine Act change: fees for time spent redacting records
+STLU0007,POLS028,Support for criminal background checks on all gun buyers
+STLU0007,POLS029,Support for mental health background checks on all gun buyers
+STLU0007,POLS030,Support for a minimum age of 21 to buy a gun
+STLU0007,POLS031,Support for a 72-hour waiting period for handgun purchases
+STLU0007,POLS032,Support for red flag laws letting courts temporarily remove guns
+STLU0007,POLS033,Ban or not: sale of all guns
+STLU0007,POLS034,Ban or not: sale of all handguns
+STLU0007,POLS035,Ban or not: sale of all hunting rifles
+STLU0007,POLS036,Ban or not: sale of magazine clips for semi-automatic weapons
+STLU0007,POLS037,Ban or not: sale of semi-automatic weapons
+STLU0007,MissourEE,How you pronounce Missouri
+STLU0006,EDU012,Support for making state aid for higher starting teacher salaries permanent
+STLU0006,EDU013,Agree or disagree: let students enroll outside their school district
+STLU0006,EDU014,Agree or disagree: allow public charter schools across the state
+STLU0006,EDU015,Agree or disagree: state should fund pre-kindergarten
+STLU0006,EDU016,"Agree or disagree: forgive up to $10,000 in federal student loan debt"
+STLU0006,EDU017,Agree or disagree: let people without teacher certification teach
+STLU0006,EDU018,"Preference: free school meals for all, low-income only or none"
+STLU0006,POLS001,Job approval: President Joe Biden
+STLU0006,POLS002,Job approval: US Congress
+STLU0006,POLS007,Job approval: US Supreme Court
+STLU0006,POLS008,Vote preference: US Senate (Schmitt vs. Busch Valentine)
+STLU0006,POLS009,"Vote preference: US Senate, with independent John Wood added"
+STLU0006,POLS011,Rating of the economy in the US
+STLU0006,POLS012,Rating of the economy in Missouri
+STLU0006,POLS013,Rating of public schools in your community
+STLU0006,POLS014,Rating of public schools in the state of Missouri
+STLU0006,POLS015,Rating of crime in your community
+STLU0006,POLS016,Rating of law enforcement in your community
+STLU0006,POLS017,Rating of race relations in your community
+STLU0006,POLS018,Rating of your physical health in the last month
+STLU0006,POLS019,Rating of your mental health in the last month
+STLU0006,POLS023,Agree or disagree: Missouri should spend more to aid the poor
+STLU0006,POLS024,Agree or disagree: background checks for all gun sales in Missouri
+STLU0006,POLS025,Agree or disagree: transgender athletes on teams matching gender identity
+STLU0006,POLS026,Agree or disagree: Supreme Court overturning Roe v. Wade
+STLU0006,POLS027,Abortion legal in the first 8 weeks of pregnancy
+STLU0006,POLS028,Abortion legal in the first 15 weeks of pregnancy
+STLU0006,POLS029,Abortion legal in cases of rape
+STLU0006,POLS030,Abortion legal in cases of incest
+STLU0006,POLS031,Abortion legal when the woman's life is endangered
+STLU0006,POLS032,Abortion legal when the baby will likely have a physical or mental disability
+STLU0006,POLS033,Abortion legal when the baby has little or no life expectancy
+STLU0006,POLS034,Abortion legal for any reason
+STLU0006,POLS035,Criminal prosecution of a Missouri woman for an abortion in another state
+STLU0006,POLS036,Vote on a ballot initiative to reverse Missouri's abortion ban
+STLU0006,EDU003rule,Best guess: percent of adults with a college degree in your school district
+STLU0006,EDU004rule,Best guess: percent of adults with a college degree across Missouri
+STLU0006,EDU005rule,Best guess: percent of adults with a college degree across the US
+STLU0006,EDU006rule,Best guess: average teacher salary in your district
+STLU0006,EDU007rule,Best guess: average teacher salary across Missouri
+STLU0006,EDU008rule,Best guess: average teacher salary across the US
+STLU0006,EDU009rule,Best guess: starting teacher salary in your district
+STLU0006,EDU010rule,Best guess: starting teacher salary across Missouri
+STLU0006,EDU011rule,Best guess: starting teacher salary across the US
+STLU0003,EDU003,Agree or disagree: allow schools to teach how racism can exist in society
+STLU0003,EDU004,Agree or disagree: allow schools to teach Critical Race Theory
+STLU0003,EDU005,Agree or disagree: allow public charter schools across the state
+STLU0003,EDU006,"Opinion of your district's spending per student: too much, not enough or right"
+STLU0003,EDU007,Opinion of your district's spending per student (told the state average)
+STLU0003,EDU008,"Teacher salaries in your district: increase, decrease or stay the same"
+STLU0003,EDU009,"Teacher salaries in your district: raise, lower or keep (told the state average)"
+STLU0003,EDU010a,Preferred minimum starting teacher salary in Missouri
+STLU0003,EDU010b,Preferred minimum starting teacher salary (with other states' minimums shown)
+STLU0003,EDU010c,"Preferred minimum starting teacher salary (told Missouri's current $25,000 minimum)"
+STLU0003,EDU010d,Preferred minimum starting teacher salary (told current minimum and other states')
+STLU0003,EDU011,Which tax increase you would most support to fund education
+STLU0003,EDU012_18mult_2,School options used for a child at home (check all): public charter school
+STLU0003,EDU019,Support for the Missouri Empowerment Scholarship Accounts Program (tax-credit scholarships)
+STLU0003,EDU020_1,Priority for Empowerment Scholarship Accounts (check all): students in low-income households
+STLU0003,EDU020_2,Priority for Empowerment Scholarship Accounts (check all): students with disabilities
+STLU0003,EDU020_3,Priority for Empowerment Scholarship Accounts (check all): no students
+STLU0003,EDU021,Empowerment Scholarship rules: private schools must accept scholarship as full cost
+STLU0003,EDU022,Empowerment Scholarship rules: private schools must follow Missouri testing and reporting rules
+STLU0003,EDU023,Empowerment Scholarship rules: private schools must waive admissions requirements
+STLU0003,EDU024,Empowerment Scholarship rules: religious schools must allow opting out of religious activities
+STLU0003,EDU025,"Empowerment Scholarship rules: limited to areas with a population of 30,000 or more"
+STLU0003,PH001,Personal COVID-19 vaccination status or plans
+STLU0003,POLS001,Job approval: President Joe Biden
+STLU0003,POLS002,Job approval: US Congress
+STLU0003,POLS007,Favorable or unfavorable opinion: Eric Greitens
+STLU0003,POLS008,Favorable or unfavorable opinion: Eric Schmitt
+STLU0003,POLS009,Favorable or unfavorable opinion: Ann Wagner
+STLU0003,POLS010,Favorable or unfavorable opinion: Mark McCloskey
+STLU0003,POLS011,Favorable or unfavorable opinion: Vicky Hartzler
+STLU0003,POLS013,Rating of the economy in the US
+STLU0003,POLS014,Rating of the economy in Missouri
+STLU0003,POLS015,Rating of public schools in your community
+STLU0003,POLS016,Rating of public schools in the state of Missouri
+STLU0003,POLS017,Rating of crime in your community
+STLU0003,POLS018,Rating of race relations in your community
+STLU0003,POLS019,Rating of your physical health in the last month
+STLU0003,POLS020,Rating of your mental health in the last month
+STLU0003,POLS024,Agree or disagree: Missouri should ban abortion after 8 weeks
+STLU0003,POLS025,Agree or disagree: Missouri should spend more to aid the poor
+STLU0003,POLS026,How strongly Missouri should fund voter-approved Medicaid expansion
+STLU0003,POLS027,Support for the Missouri law not enforcing federal gun laws
+STLU0003,POLS028,Approval of President Joe Biden's handling of COVID-19
+STLU0003,POLS029,Approval of Governor Mike Parson's handling of COVID-19
+STLU0003,POLS030,Approval of local government leaders' handling of COVID-19
+STLU0002,EDU051,Best guess: school spending per student across the US
+STLU0002,EDU052,Best guess: school spending per student across Missouri
+STLU0002,EDU053,Best guess: school spending per student in your district
+STLU0002,EDU054,"Missouri public school spending: too much, not enough or about right"
+STLU0002,EDU056,Best guess: average public school teacher salary in Missouri
+STLU0002,EDU057,"Teacher salaries: increase, decrease or stay the same"
+STLU0002,EDU060,Are charter schools public or private
+STLU0002,EDU063,Support for forming charter schools in Missouri
+STLU0002,EDU064,Would consider enrolling a child if no barriers: charter school
+STLU0002,EDU065,Would consider enrolling a child if no barriers: private school
+STLU0002,EDU066,Would consider enrolling a child if no barriers: private religious school
+STLU0002,EDU067,Would use a school voucher for private school (yes or no)
+STLU0002,EDU068,Who should be eligible for tax-funded private school scholarships (vouchers)
+STLU0002,EDU069,Who should be eligible for tax-funded school vouchers
+STLU0002,EDU070,Support for voucher school requirement: scholarship must cover full cost
+STLU0002,EDU071,Support for voucher school requirement: follow state testing and reporting rules
+STLU0002,EDU072,Support for voucher school requirement: waive admissions requirements
+STLU0002,EDU073,Support for voucher school requirement: allow opt-out of religious activities
+STLU0002,EDU074,Agree or disagree: I will provide supplemental learning if schools do not remain open
+STLU0002,EDU075,Agree or disagree: I feel competent to help children in my household with schoolwork
+STLU0002,EDU076,Agree or disagree: children in my household typically do well in school
+STLU0002,EDU077,Agree or disagree: I want schools in my community to open face-to-face
+STLU0002,EDU078,Agree or disagree: I considered other schooling options due to my school's reopening plan
+STLU0002,PH001,How often you wore a mask in stores in the past month
+STLU0002,PH002,Would you get it if free: COVID-19 vaccine for yourself
+STLU0002,PH003,Would you get it if free: COVID-19 vaccine for your child
+STLU0002,PH004,Would you get it if free: flu vaccine for yourself
+STLU0002,PH005,Would you get it if free: flu vaccine for your child
+STLU0002,PH006,Trust in institutions: Federal Drug Administration (FDA)
+STLU0002,PH007,Trust in institutions: Center for Disease Control and Prevention (CDC)
+STLU0002,PH008,Trust in institutions: Missouri Department of Health and Human Services
+STLU0002,PH009,Trust in institutions: your local Public Health Department
+STLU0002,POLS001,Job approval: President Donald Trump
+STLU0002,POLS002,Job approval: US Congress
+STLU0002,POLS007,How you plan to vote in the November 3rd election
+STLU0002,POLS008,Vote preference: President (Trump vs. Biden)
+STLU0002,POLS009,Vote preference: Governor (Parson vs. Galloway)
+STLU0002,POLS010,Vote preference: Missouri Attorney General
+STLU0002,POLS019a,Vote on Amendment 1: term limits for more statewide offices
+STLU0002,POLS020b,"Vote on Amendment 3: lobbyist gifts, contribution limits and redistricting"
+STLU0002,POLS021a,Most important issue in the Trump vs. Biden presidential race
+STLU0002,POLS022b,Most important issue in the Parson vs. Galloway governor race
+STLU0002,POLS024,Rating of the economy in the US
+STLU0002,POLS025,Rating of the economy in Missouri
+STLU0002,POLS026,Rating of public schools in your community
+STLU0002,POLS027,Rating of public schools in the state of Missouri
+STLU0002,POLS028,Rating of crime in your community
+STLU0002,POLS029,Rating of race relations in your community
+STLU0002,POLS030,Rating of your physical health in the last month
+STLU0002,POLS031,Rating of your mental health in the last month
+STLU0002,POLS034b,McCloskeys waving guns at protesters: responsible or irresponsible
+STLU0002,POLS035,Did President Trump's response to BLM protest violence reduce or escalate it
+STLU0002,POLS036a,Approval of President Trump's handling of COVID-19
+STLU0002,POLS037a,Approval of Governor Mike Parson's handling of COVID-19
+STLU0002,POLS038a,Approval of local government leaders' handling of COVID-19
+STLU0002,POLS039a,Approval of your local school district's handling of COVID-19
+STLU0002,POLS040a,Approval of fellow Missourians' handling of COVID-19
+STLU0001,EDU054,"Missouri public school spending: too much, not enough or about right"
+STLU0001,EDU056,"Teacher salaries: increase, decrease or stay the same"
+STLU0001,EDU057,Willing to pay more taxes to raise teacher pay (yes or no)
+STLU0001,EDU058,Support for letting students enroll in public schools outside their assigned district
+STLU0001,EDU059a,"Support for tax-funded scholarships for private schools, including religious schools"
+STLU0001,EDU060,Support for in-state college tuition for undocumented immigrants who graduated high school in the state
+STLU0001,EDU061b,Support for tax-funded scholarships to attend private schools
+STLU0001,EDU062b,Support for paying teachers of hard-to-staff subjects more
+STLU0001,EDU063b,Support for making all public two- and four-year colleges in Missouri free
+STLU0001,EDU064,Are charter schools public or private
+STLU0001,EDU065,Support for the formation of charter schools
+STLU0001,PH101_1,Agree: K-12 schools should have in-person classes in the fall
+STLU0001,PH101_2,During COVID-19 (check all): lost access to child care
+STLU0001,PH101_3,During COVID-19 (check all): postponed going to the doctor
+STLU0001,PH101_4,During COVID-19 (check all): home schooled children
+STLU0001,PH105_1,Child care during COVID-19 (check all): alternating work hours
+STLU0001,PH105_2,Child care during COVID-19 (check all): working outside normal business hours
+STLU0001,PH105_3,Child care during COVID-19 (check all): working fewer hours
+STLU0001,PH105_4,Child care during COVID-19 (check all): took paid or unpaid leave
+STLU0001,PH105_5,Child care during COVID-19 (check all): family member or friend
+STLU0001,PH105_6,Child care during COVID-19 (check all): hired a nanny or babysitter
+STLU0001,PH105_7,Child care during COVID-19 (check all): same care arrangement as before
+STLU0001,PH105_8,Child care during COVID-19 (check all): child care for essential workers
+STLU0001,PH105_9,Child care during COVID-19 (check all): other
+STLU0001,PH114_1,Child care concerns (check all): provider won't reopen
+STLU0001,PH114_2,Child care concerns (check all): provider won't have space for my child
+STLU0001,PH114_3,Child care concerns (check all): family more exposed to COVID-19
+STLU0001,PH114_4,Child care concerns (check all): can't afford care
+STLU0001,PH114_5,Child care concerns (check all): child will have a hard time returning
+STLU0001,PH114_6,Child care concerns (check all): less involved in my child's care
+STLU0001,PH114_7,Child care concerns (check all): other
+STLU0001,PH121_1,COVID-19 workplace changes in household (check all): I now work remotely or at home
+STLU0001,PH121_2,COVID-19 workplace changes in household (check all): someone else now works remotely
+STLU0001,PH121_3,COVID-19 workplace changes in household (check all): I am working fewer hours
+STLU0001,PH121_4,COVID-19 workplace changes in household (check all): someone else working fewer hours
+STLU0001,PH121_5,COVID-19 workplace changes in household (check all): I was laid off or furloughed
+STLU0001,PH121_6,COVID-19 workplace changes in household (check all): someone else laid off or furloughed
+STLU0001,PH121_7,COVID-19 workplace changes in household (check all): no one has had a change
+STLU0001,PH121_8,COVID-19 workplace changes in household (check all): other
+STLU0001,PH129_1,Happened since COVID-19 (check all): my child is allowed more screen time
+STLU0001,PH129_10,Happened since COVID-19 (check all): my relationship with my child has become more difficult
+STLU0001,PH129_11,Happened since COVID-19 (check all): I have been overwhelmed with my children
+STLU0001,PH129_2,Happened since COVID-19 (check all): my child is allowed less screen time
+STLU0001,PH129_3,Happened since COVID-19 (check all): my child has increased physical activity
+STLU0001,PH129_4,Happened since COVID-19 (check all): my child has decreased physical activity
+STLU0001,PH129_5,Happened since COVID-19 (check all): my child has gained weight
+STLU0001,PH129_6,Happened since COVID-19 (check all): my child has lost weight
+STLU0001,PH129_7,Happened since COVID-19 (check all): my child used the school meal program
+STLU0001,PH129_8,"Happened since COVID-19 (check all): my child is more stressed, with more tantrums"
+STLU0001,PH129_9,Happened since COVID-19 (check all): my relationship with my child has improved
+STLU0001,POLS001,Job approval: President Donald Trump
+STLU0001,POLS002a,Job approval: US Congress
+STLU0001,POLS007,Vote preference: President (Trump vs. Biden)
+STLU0001,POLS008,Vote preference: Governor (Parson vs. Galloway)
+STLU0001,POLS010a,Rating of the economy in the US
+STLU0001,POLS011a,Rating of the economy in Missouri
+STLU0001,POLS012,Rating of public schools in your community
+STLU0001,POLS013,Rating of public schools in the state of Missouri
+STLU0001,POLS015a,Rating of crime in your community
+STLU0001,POLS016,Rating of race relations in your community
+STLU0001,POLS017b,Rating of your access to personal health care
+STLU0001,POLS018b,Rating of your physical health in the last month
+STLU0001,POLS019b,Rating of your mental health in the last month
+STLU0001,POLS020b,Rating of law enforcement in your community
+STLU0001,POLS021,Mail-in ballot applications to every eligible voter: should or should not
+STLU0001,POLS022a_4,Agree: Missouri should expand Medicaid under the Affordable Care Act
+STLU0001,POLS022a_5,Agree: Missouri should require background checks for all gun sales
+STLU0001,POLS022a_6,Agree: Missouri should spend more to aid the poor
+STLU0001,POLS028b,Approval of President Trump's handling of COVID-19
+STLU0001,POLS029b,Approval of Governor Mike Parson's handling of COVID-19
+STLU0001,POLS030b,Approval of local government leaders' handling of COVID-19
+STLU0001,POLS031b,Approval of your local school district's handling of COVID-19
+STLU0001,EDU051,Best guess: school spending per student across the US
+STLU0001,EDU052,Best guess: school spending per student across Missouri
+STLU0001,EDU053,Best guess: school spending per student in your district
+STLU0001,EDU055,Best guess: average teacher salary across Missouri
