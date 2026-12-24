@@ -2049,7 +2049,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "331c7c9d565eb8614a30bf374f57f47b"
+      "checksum": "b6069db91f3fe36513b0470503b2dd76"
     },
     "data/button-questions.csv": {
       "checksum": "e935526afbb7dcf6239f37339165eb7b"
@@ -2103,7 +2103,7 @@
       "checksum": "bd4c89671f859f19d554fb6a5346451f"
     },
     "R/issue_trends.R": {
-      "checksum": "0cb770f0d0b76120a0e6d6e7b322d11c"
+      "checksum": "f7ac428d76aaebda69b9b2dec78a7f0f"
     },
     "R/topics.R": {
       "checksum": "256011205a97abde3a49d6ec629e7d8d"

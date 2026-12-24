@@ -347,20 +347,16 @@ app_css <- "
     .app-header h1 { font-size: 1.1rem; }
     table.dataTable td { font-size: .95rem; }
   }
-  /* Text size menu (Aditi, December 22, 2026). Large is the size the page
-     had before. The page's text is set in rem, so the root size scales it all;
+  /* Text size menu (Aditi, December 22, 2026). 16 px is the size the
+     page had before. The page's text is set in rem, so the root size scales it all;
      bar and line graph labels follow too (text_size_js). The root sizes are
      added from text_sizes below. */
-  /* The header and the tabs keep one size whatever the text size (Aditi,
-     December 22, 2026), so their sizes are in px. The tabs are at the Large
-     values; the header is slightly larger than before (24 and 21.6 px). */
-  .app-header .poll-name { font-size: 28px !important; }
-  .app-header h1 { font-size: 25px !important; }
-  .nav-underline { --bs-nav-underline-gap: 16px; --bs-nav-underline-border-width: 2px;
-                   --bs-nav-link-padding-x: 0; --bs-nav-link-padding-y: 8px; }
-  .nav-underline .nav-link { font-size: 16.8px !important; }
-  .text-size-label, .text-size select { font-size: 13.6px !important; }
-  @media (max-width: 575.98px) { .app-header h1 { font-size: 20px !important; } }
+  /* The header, the tabs and the menu itself follow the text size too (Aditi,
+     December 23, 2026): 28, 25 (20 on phones), 16.8 and 13.6 px at 16 px. */
+  .app-header .poll-name { font-size: 1.75rem; }
+  .app-header h1 { font-size: 1.5625rem; }
+  .text-size-label, .text-size select { font-size: .85rem; }
+  @media (max-width: 575.98px) { .app-header h1 { font-size: 1.25rem; } }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .text-size { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
   .text-size-label { color: #555; margin: 0; white-space: nowrap; }
@@ -369,21 +365,26 @@ app_css <- "
 "
 
 # ---- Text size menu ---------------------------------------------------------
-# Compact, Regular, Large or Extra large (Aditi, December 22, 2026; Large is
-# the size the page had before and the default). The choice is kept in this
-# browser (localStorage), set on <html> before the page draws, and needs
-# nothing from the server. The header and the tabs do not change.
-# text_sizes: for each, the page's root size and the scale for bar graph
-# labels and for line graph labels (13 px at Large).
-text_sizes <- list(compact = list(label = "Compact",     root = 0.85,  bars = 0.65, lines = 0.85),
-                   regular = list(label = "Regular",     root = 0.925, bars = 0.8,  lines = 0.925),
-                   large   = list(label = "Large",       root = 1,     bars = 1,    lines = 1),
-                   xlarge  = list(label = "Extra large", root = 1.075, bars = 1.1,  lines = 1.1))
-js_sizes <- function(what) paste0("{", paste(sprintf("%s: %s", names(text_sizes),
-                                                      sapply(text_sizes, `[[`, what)), collapse = ", "), "}")
+# The menu shows each size in px while we decide on the sizes (Aditi, December
+# 23, 2026; the labels will change before the dashboard is public). The px is
+# the page's ordinary text; headings and small notes are larger or smaller in
+# proportion. 16 is the default and the size the page had before the menu.
+# The choice is kept in this browser (localStorage), set on <html> before the
+# page draws, and needs nothing from the server. Everything follows it, the
+# header and the tabs included.
+# To change, add or remove a size, edit this table. bars and lines multiply
+# the graph labels: bar graphs are 16 to 22 px by width, line graphs 13 px,
+# at 1. bars grows more slowly from 20 up: those labels start out large, and
+# in full proportion they ran together. (The first four were Compact, Regular, Large and Extra large.)
+text_sizes <- data.frame(px    = c(13.6, 14.8,  16, 17.2, 18,    20,   22,    24),
+                         bars  = c(0.65, 0.8,   1,  1.1,  1.125, 1.18, 1.24,  1.3),
+                         lines = c(0.85, 0.925, 1,  1.1,  1.125, 1.25, 1.375, 1.5))
+text_size_default <- 16
+js_sizes <- function(what) paste0("{", paste(sprintf("'%s': %s", text_sizes$px, text_sizes[[what]]),
+                                             collapse = ", "), "}")
 text_size_js <- sprintf("
 (function () {
-  var bars = %s, lines = %s, size = 'large';
+  var bars = %s, lines = %s, size = '%s';
   try { var v = localStorage.getItem('slupollTextSize'); if (bars[v]) size = v; } catch (e) {}
   document.documentElement.setAttribute('data-text-size', size);
   // Bar graph labels: slupollScaleBarFonts() (R/issue_trends.R) asks for this.
@@ -406,17 +407,16 @@ text_size_js <- sprintf("
     window.dispatchEvent(new Event('resize'));   // tables and menus re-measure
   };
   document.addEventListener('DOMContentLoaded', function () { window.slupollSetTextSize(size); });
-})();", js_sizes("bars"), js_sizes("lines"))
+})();", js_sizes("bars"), js_sizes("lines"), text_size_default)
 app_css <- paste0(app_css, paste(sprintf("html[data-text-size=\"%s\"] { font-size: %s%%; }",
-                                         names(text_sizes), 100 * sapply(text_sizes, `[[`, "root")),
-                                 collapse = "\n"))
+                                         text_sizes$px, 100 * text_sizes$px / 16), collapse = "\n"))
 # A plain menu, not a Shiny input: the choice never goes to the server.
 text_size_control <- div(class = "text-size",
   tags$label(class = "text-size-label", `for` = "text-size-menu", "Text size"),
   tags$select(id = "text-size-menu", class = "form-select form-select-sm",
               onchange = "slupollSetTextSize(this.value)",
-              lapply(names(text_sizes), function(k)
-                tags$option(value = k, selected = if (k == "large") NA, text_sizes[[k]]$label))))
+              lapply(text_sizes$px, function(k)
+                tags$option(value = k, selected = if (k == text_size_default) NA, paste(k, "px")))))
 
 # ---- UI --------------------------------------------------------------------
 

@@ -281,7 +281,7 @@ function slupollScaleBarFonts(el) {
     var box = el.parentElement, w = box ? box.clientWidth : 0;
     if (!w || !window.Plotly || !el.data || !el._fullLayout) return;
     if (!el._slupollBaseH) el._slupollBaseH = el.clientHeight || 380;
-    // The text size switch (app.R) scales these: 1 for Large.
+    // The text size menu (app.R) scales these: 1 at 16 px text.
     var k = window.slupollBarScale ? window.slupollBarScale() : 1;
     var key = w + '/' + k;
     if (el._slupollFont === key) return;
@@ -316,7 +316,7 @@ function slupollScaleBarFonts(el) {
       var t = s;
       if (cats.length && bars.length) {
         var bar = slot * (1 - (fl.bargap || 0)) / bars.length * (1 - (fl.bargroupgap || 0));
-        t = Math.max(Math.round(11 * k), Math.min(s, Math.floor(bar / 1.7)));
+        t = Math.max(Math.round(11 * Math.min(k, 1)), Math.min(s, Math.floor(bar / 1.7)));
       }
       var h = el._slupollBaseH + Math.round(Math.max(0, fit.lines - 2) * fit.size * 1.3);
       el.style.height = h + 'px';
@@ -345,7 +345,7 @@ graph_box <- function(graph) tagList(
   p(class = "trend-note bar-scroll-note", style = "display: none;", "Scroll the graph sideways to see every bar."))
 scale_bar_fonts <- function(widget) htmlwidgets::onRender(widget, "function(el) { slupollScaleBarFonts(el); }")
 
-# Line graphs keep 13 px labels at Large, and follow the text size menu
+# Line graphs have 13 px labels at 16 px text, and follow the text size menu
 # (app.R; Aditi, December 22, 2026): axis labels, the numbers by the dots
 # and the hover box are 13 px times slupollLineScale().
 line_font_js <- "
@@ -358,18 +358,66 @@ function slupollScaleLineFonts(el) {
     if (hint && hint.classList.contains('bar-scroll-note')) hint.style.display = 'none';
     if (window.Plotly) Plotly.relayout(el, {'width': null, 'height': null, 'autosize': true});
   }
+  var xa = el.layout && el.layout.xaxis;
+  var years = xa && xa.ticktext ? [].concat(xa.ticktext) : null;
   var apply = function () {
-    if (!window.Plotly || !el.layout) return;
+    if (!window.Plotly || !el.layout || !el._fullLayout) return;
     var s = Math.round(13 * (window.slupollLineScale ? window.slupollLineScale() : 1));
-    if (el._slupollFont === s) return;
-    el._slupollFont = s;
+    var w = el.clientWidth;
+    // On a phone, larger numbers would run into the axis.
+    if (w < 450) s = Math.min(s, 14);
+    var key = s + '/' + w;
+    if (!w || el._slupollFont === key) return;
+    el._slupollFont = key;
+    // Larger labels get larger margins (44, 40 and 36 px at 13 px).
+    var m = Math.max(1, s / 13), l = Math.round(44 * m), r = Math.round(40 * m), b = Math.round(36 * m);
     var u = {'font.size': s, 'xaxis.tickfont.size': s, 'yaxis.tickfont.size': s,
-             'hoverlabel.font.size': s};
-    (el.layout.annotations || []).forEach(function (a, i) { u['annotations[' + i + '].font.size'] = s; });
+             'hoverlabel.font.size': s, 'margin.l': l, 'margin.r': r, 'margin.b': b,
+             'margin.t': Math.round(10 * m)};
+    // Years stay straight; where they would touch, every second (or third) one is named.
+    if (years) {
+      var fl = el._fullLayout, range = fl.xaxis.range.map(function (d) { return +new Date(d); });
+      var ctx = document.createElement('canvas').getContext('2d');
+      ctx.font = s + 'px ' + fl.font.family;
+      var year = (w - l - r) * 31557600000 / (range[1] - range[0]);
+      var step = Math.max(1, Math.ceil((ctx.measureText('2026').width + 4) / year));
+      u['xaxis.tickangle'] = 0;
+      u['xaxis.ticktext'] = years.map(function (y, i) { return i % step ? '' : y; });
+    }
+    // Numbers by the dots: spread apart again for their size, as
+    // spread_labels() does in R.
+    var anns = el.layout.annotations || [], sets = {};
+    var ya = el._fullLayout.yaxis.range;
+    var gap = s * 16 / 13 * (ya[1] - ya[0]) / Math.max(el.clientHeight - b - 10 * m, 100);
+    anns.forEach(function (a, i) {
+      u['annotations[' + i + '].font.size'] = s;
+      if (a.name === undefined || a.name === '' || isNaN(+a.name)) return;
+      var k = a.x + ' ' + a.xanchor;
+      (sets[k] = sets[k] || []).push({i: i, y: +a.name});
+    });
+    Object.keys(sets).forEach(function (k) {
+      var groups = sets[k].sort(function (p, q) { return p.y - q.y; }).map(function (d) { return [d]; });
+      var start = function (g) {
+        var mid = g.reduce(function (t, d) { return t + d.y; }, 0) / g.length, h = (g.length - 1) * gap;
+        return Math.min(Math.max(mid - h / 2, Math.max(ya[0], 0)), ya[1] - h);
+      };
+      for (var j = 0; j < groups.length - 1; ) {
+        if (start(groups[j]) + groups[j].length * gap > start(groups[j + 1]) + 1e-9) {
+          groups.splice(j, 2, groups[j].concat(groups[j + 1])); j = 0;
+        } else j++;
+      }
+      groups.forEach(function (g) {
+        g.forEach(function (d, n) { u['annotations[' + d.i + '].y'] = start(g) + n * gap; });
+      });
+    });
     Plotly.relayout(el, u);
   };
   el._slupollApply = apply;
   apply();
+  if (window.ResizeObserver && el.parentElement && !el._slupollObserver) {
+    el._slupollObserver = new ResizeObserver(function () { if (el._slupollApply) el._slupollApply(); });
+    el._slupollObserver.observe(el.parentElement);
+  }
 }"
 scale_line_fonts <- function(widget) htmlwidgets::onRender(widget, "function(el) { slupollScaleLineFonts(el); }")
 
@@ -426,6 +474,9 @@ line_label_annotations <- function(x, y, text, side, gap, lo = -Inf, hi = Inf) {
     x = x[i], y = y_new[i], text = text[i], showarrow = FALSE,
     xanchor = if (side[i] == "left") "right" else "left",
     xshift = if (side[i] == "left") -8 else 8,
+    # The dot's own height, so slupollScaleLineFonts() can space the labels
+    # again when their size changes.
+    name = as.character(y[i]),
     font = list(size = 13, color = "#1a1a1a")))
 }
 
